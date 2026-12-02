@@ -150,11 +150,7 @@ def test_release_body_links_resolve_from_repository_root():
   assert all(target.startswith("#") or re.match(r"https?://", target) for target in targets), (
     "Release-body links must use absolute HTTP(S) URLs or same-document anchors"
   )
-  problems = [
-    problem
-    for target in targets
-    if (problem := link_problem("docs/RELEASE_NOTES.md", target))
-  ]
+  problems = [problem for target in targets if (problem := link_problem("docs/RELEASE_NOTES.md", target))]
   assert not problems, "\n".join(problems)
 
 
