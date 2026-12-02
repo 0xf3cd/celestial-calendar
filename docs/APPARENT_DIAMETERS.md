@@ -106,7 +106,7 @@ observer-dependent light-time solve, limb or refraction correction.
 ## Times and failures
 
 The position model's domain and the selected Delta T model's limits apply. Pluto's TT domain is
-[2409543.5,2488069.5): 1885-01-02 through 2100-01-01, with the end excluded.
+[2409543.5,2488069.5): from 1885-01-02 up to, but not including, 2100-01-01.
 UTC starts at 1972-01-01;
 derived UT1 is modelled, not observed DUT1. Use explicit UT1 for earlier civil input.
 The supported physical targets are Sun, Moon, Mercury, Venus, Mars, Jupiter,

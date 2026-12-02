@@ -130,10 +130,11 @@ return representative-event summaries rather than interval lists.
 - Events are chronological, with condition index breaking equal-time ties. The direction is
   increasing/decreasing **altitude**, irrespective of the condition's above/below sense.
   Altitude queries return crossings only, not tangent contacts.
-- Windows are maximal positive-duration spans reconstructed from the initial side and detected
+- Windows are maximal positive-duration intervals reconstructed from the initial condition states and detected
   crossings. An isolated equality does not split a window. Crossings at the same time are applied
-  together; a crossing that leaves the combined condition unchanged does not split a window. Missed events can change the
-  reconstructed windows. With no conditions, the whole interval is returned as one window.
+  together; a crossing that leaves the combined condition unchanged does not split a window.
+  Missed events can change the reconstructed windows.
+  With no conditions, the whole interval is returned as one window.
 - Event `condition_index`/`conditionIndex` selects its state in `result.conditions` (or
   `result.condition` for a single altitude query). Transit records carry their own target,
   position source and Delta T model.
@@ -198,17 +199,17 @@ the search and returned event times remain TT. See [UTC conversion rules](UTC_CO
 
 ## Supported times and bounded work
 
-The calendar accepts `[1867522.5,13689325.5)` in JDE(TT), from 401-01-01 through
-32768-01-01; an interval may end at the exclusive upper bound. The selected position models
-can narrow this range. Pluto requires `[2409543.5,2488069.5)`, from 1885-01-02 through
-2100-01-01, with the end excluded. Selecting other bodies does not inherit Pluto's domain.
+The calendar accepts `[1867522.5,13689325.5)` in JDE(TT), from 401-01-01 up to,
+but not including, 32768-01-01; an interval may end at the exclusive upper bound. The selected position models
+can narrow this range. Pluto requires `[2409543.5,2488069.5)`, from 1885-01-02 up to,
+but not including, 2100-01-01. Selecting other bodies does not inherit Pluto's domain.
 Samples stay inside the selected model and calendar
 domains even when the query ends at an exclusive upper bound. These input ranges do not
 establish accuracy at distant epochs or guarantee successful computation.
 
 Samples are `2^-7` TT day (11.25 minutes) apart. Short events can fall between them.
 Detected crossings are refined, with neighbouring samples fixed independently of query
-endpoints. At exact equality, the condition counts as below the threshold. A reported crossing
+endpoints. At exact equality, the body counts as below the threshold. A reported crossing
 is the final bracket's right endpoint, sampled on the new side; the returned state changes there.
 The grid and residual formulas are documented in [`altitude_events.hpp`](../src/astro/altitude_events.hpp).
 
@@ -239,8 +240,8 @@ error bound. At a jump in the ALGO5 Delta T model's output, if the sampled sides
 the query fails rather than reporting a crossing there.
 
 Detected numerical ambiguity, failed refinement or exhausted work fails the **whole query**,
-including any window intersection. A known false condition does not permit skipping a failing
-companion. Failure never returns a partial result. Undetected events can still produce a
+including any window intersection. A known false condition does not permit skipping another failing
+condition. Failure never returns a partial result. Undetected events can still produce a
 successful result; there is no completeness flag or automatic warning for that case.
 
 Input checks report malformed/out-of-domain values as `std::invalid_argument` in C++, `ValueError` in Python and

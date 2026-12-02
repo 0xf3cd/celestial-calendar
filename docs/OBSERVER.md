@@ -17,7 +17,7 @@ invalid input; the query does not automatically substitute UT1. UTC-to-UT1 uses 
 selected Delta T model and held leap-second table, not observed DUT1. The chosen
 model's own limits and the target's position-model domain apply.
 Pluto's TT position domain is [2409543.5, 2488069.5):
-1885-01-02 through 2100-01-01, with the end excluded.
+from 1885-01-02 up to, but not including, 2100-01-01.
 
 Results contain resolved JD(UT1)/JDE(TT), target/source/Delta T identity, topocentric
 RA/Dec in the true equator/equinox of date, observer distance in AU, geometric
@@ -134,8 +134,9 @@ altitude leaves apparent altitude absent without losing the geometric result.
 
 Bennett's formula takes apparent altitude in [0, 90] degrees; the query solves for
 the apparent altitude that corresponds to the geometric input. Saemundsson's formula
-takes geometric altitude directly. Both support geometric inputs from their
-weather-dependent apparent horizon through 90°, inclusive. Saemundsson's apparent
+takes geometric altitude directly. Both support geometric inputs from the altitude
+that gives 0° apparent altitude with the selected weather, up to 90° inclusive.
+Saemundsson's apparent
 altitude at that lower bound can be slightly negative (down to -1e-9 degrees);
 its zenith refraction can also be slightly negative. These values are not clamped.
 The supported ranges do not promise atmospheric accuracy. No weather is inferred from height.

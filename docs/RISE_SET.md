@@ -27,8 +27,8 @@ The threshold h0 is the altitude of the body's centre at rise and set.
 | Query | Meaning of the Gregorian UT1 date | Coordinates and rise/set altitude |
 |---|---|---|
 | Solar | The query picks the transit nearest 12h local mean time on this date. Rise/set may lie outside this UT1 date. | Geocentric centre; standard h0 = −50′, twilight −6°/−12°/−18°. |
-| Lunar | Events in [0h,24h) UT1; [midnight exception](#missing-events-selection-and-domains). | Geocentric centre; h0 = 0.7275 Π − horizon refraction, with Π evaluated at midday. |
-| Planetary | Events in [0h,24h) UT1; [midnight exception](#missing-events-selection-and-domains). | Topocentric centre from a WGS84 site, without atmospheric refraction. Standard h0 = −34′ includes horizon refraction. |
+| Lunar | Events in [0h,24h) UT1; [rise/set midnight exception](#missing-events-selection-and-domains). | Geocentric centre; h0 = 0.7275 Π − horizon refraction, with Π evaluated at midday. |
+| Planetary | Events in [0h,24h) UT1; [rise/set midnight exception](#missing-events-selection-and-domains). | Topocentric centre from a WGS84 site, without atmospheric refraction. Standard h0 = −34′ includes horizon refraction. |
 
 Longitude is east-positive. For the solar query, +180° and −180° can select
 transits one day apart: 12h local mean time is 0h UT1 at +180° and 24h UT1 at −180°.
@@ -238,8 +238,8 @@ The example prints `Sun polar code: 1`, where 1 is `CELESTIAL_RISE_SET_POLAR_DAY
 
 ## Missing events, selection and domains
 
-`polar` is `day` or `night` when there are no crossings and the altitude stays
-on one side of the threshold; otherwise it is `none`.
+With no crossings, `polar` is `day` when the body's altitude stays above the
+threshold and `night` when it stays below; otherwise it is `none`.
 Missing rise, set or transit alone does not establish polar day/night.
 For lunar and planetary queries, if the day contains two rises or two sets,
 the later one is returned; if it contains two transits, the earlier one is
@@ -258,7 +258,7 @@ text (`CELESTIAL_OPERATION_RISE_SET`) and Python
 `capability_text(CapabilityOperation.EQUATORIAL, target)` reports a body's TT domain;
 in C, query `CELESTIAL_OPERATION_EQUATORIAL` with the target code.
 JavaScript has no capability-query API. Pluto's position domain is
-[2409543.5,2488069.5) JDE(TT): 1885-01-02 through 2100-01-01, with the end excluded.
+[2409543.5,2488069.5) JDE(TT): from 1885-01-02 up to, but not including, 2100-01-01.
 The calculation samples both day endpoints and may evaluate transit estimates and
 derivatives outside the day. Near a domain endpoint, the query can therefore fail
 even if the TT equivalent of 0h UT1 is in range. For a 40°N, 0°E, zero-height
