@@ -138,6 +138,10 @@ TEST(AltitudeCAbi, TagsMetadataDirectionsAndUnusedFieldsMatchTypedCpp) {
     EXPECT_EQ(record.condition_index, 0U);
     EXPECT_DOUBLE_EQ(record.jde_tt, expected.events.at(index).jde_tt);
     EXPECT_EQ(record.direction_code, index == 0 ? CELESTIAL_EVENT_DIRECTION_DECREASING : CELESTIAL_EVENT_DIRECTION_INCREASING);
+    EXPECT_EQ(
+      expected.events.at(index).direction,
+      index == 0 ? astro::ephemeris::EventDirection::DECREASING : astro::ephemeris::EventDirection::INCREASING
+    );
   }
   for (const auto& record : std::span { slots.data(), count }) {
     EXPECT_TRUE(zero_unused(record));

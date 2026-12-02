@@ -144,8 +144,6 @@ with a UTC-input Jieqi example, are in [UTC conversions](UTC_CONVERSIONS.md).
 [Delta T models](ALGORITHMS.md#delta-t-models); the definitions are in `src/astro/delta_t.hpp`.
 
 Selectable ΔT operations follow `delta_t::DEFAULT_MODEL`; fixed-Algo5 convenience conversions stay fixed.
-Topocentric positions and apparent diameters select ΔT; daily rise/set reports the default model identity,
-while interval altitude events fix ALGO5.
 House nutation follows `house::DEFAULT_NUTATION_MODEL`. Nutation/true-obliquity primitives and omitted sidereal
 model arguments retain fixed IAU 1980; positions, equatorial projection, solar time and rise/set also retain that
 fixed convention. A chart's returned house-nutation key does not claim its body corrections follow the house default.

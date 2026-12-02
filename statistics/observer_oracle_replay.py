@@ -26,6 +26,7 @@ RECEIPTS = Path(__file__).resolve().parents[1] / "src/test/provenance/observer"
 AU_KM = 149597870.7
 CALIBRATION_REPLAY_ANGLE_DEGREES = 2e-13
 CALIBRATION_REPLAY_DISTANCE_AU = 7e-16
+CALIBRATION_REPLAY_DISTANCE_COMPONENT = 2
 
 
 def reduce(geo, site, gast):
@@ -76,7 +77,11 @@ def replay_calibration(path: Path) -> list[dict]:
         math.isfinite(value)
         and math.isfinite(expected)
         and abs(value - expected)
-        <= (CALIBRATION_REPLAY_DISTANCE_AU if index == 2 else CALIBRATION_REPLAY_ANGLE_DEGREES)
+        <= (
+          CALIBRATION_REPLAY_DISTANCE_AU
+          if index == CALIBRATION_REPLAY_DISTANCE_COMPONENT
+          else CALIBRATION_REPLAY_ANGLE_DEGREES
+        )
         for index, (value, expected) in enumerate(zip(actual, row[key], strict=True))
       )
       assert within_rounding, f"independent calibration {key}: target {row['target_code']} TT {row['jde_tt']}"

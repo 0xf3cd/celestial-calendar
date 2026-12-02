@@ -1663,7 +1663,7 @@ export const BINDINGS = deepFreeze([
 ]);
 
 export const C_DECLARATIONS = deepFreeze({
-  "source_sha256": "3b5c5cd59298a447d0dd41cc1101b2c56f1b7293fb9eb4e64d73a9b69aa3e0d4",
+  "source_sha256": "c645f36c129c0c395ebf5ba73717bc51ad071b6aecf7d74d3ff2cfb7054dacf7",
   "functions": {
     "celestial_last_error": {
       "signature": "const char *celestial_last_error(void)",

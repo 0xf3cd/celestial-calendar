@@ -1252,29 +1252,29 @@ typedef struct CelestialAltitudeCondition {
  *       only UPPER_TRANSIT records. A condition's source/clock/level metadata apply to its events.
  */
 typedef struct CelestialAltitudeRecord {
-  uint32_t tag;                  /* A CELESTIAL_ALTITUDE_RECORD_* code. */
-  uint32_t condition_index;      /* CONDITION/EVENT: zero-based input condition index. */
-  uint32_t target_code;          /* CONDITION/UPPER_TRANSIT: physical CELESTIAL_TARGET_* code. */
-  uint32_t source_code;          /* CONDITION/UPPER_TRANSIT: CELESTIAL_POSITION_SOURCE_* code. */
+  uint32_t tag;                   /* A CELESTIAL_ALTITUDE_RECORD_* code. */
+  uint32_t condition_index;       /* CONDITION/EVENT: zero-based input condition index. */
+  uint32_t target_code;           /* CONDITION/UPPER_TRANSIT: physical CELESTIAL_TARGET_* code. */
+  uint32_t source_code;           /* CONDITION/UPPER_TRANSIT: CELESTIAL_POSITION_SOURCE_* code. */
   uint32_t delta_t_identity_code; /* CONDITION/UPPER_TRANSIT: fixed CELESTIAL_DELTA_T_MODEL_ALGO5. */
-  uint32_t refraction_code;      /* CONDITION: original CELESTIAL_REFRACTION_* convention. */
-  uint32_t sense_code;           /* CONDITION: original CELESTIAL_ALTITUDE_SENSE_* value. */
-  uint32_t direction_code;       /* EVENT: CELESTIAL_EVENT_DIRECTION_INCREASING or DECREASING. */
-  uint32_t initially_satisfied;  /* CONDITION: 0 or 1 at start, after any crossing exactly at start. */
-  uint32_t reserved;             /* Always zero. */
-  double jde_tt;                /* EVENT/UPPER_TRANSIT: reported TT; WINDOW: inclusive start. */
-  double end_jde_tt;             /* WINDOW: exclusive end; positive duration. */
-  double requested_level_deg;    /* CONDITION: original centre-altitude threshold. */
-  double geometric_level_deg;    /* CONDITION: resolved geometric centre-altitude threshold. */
-  double temperature_c;          /* CONDITION: requested weather; zero for REFRACTION_NONE. */
-  double pressure_hpa;           /* CONDITION: requested weather; zero for REFRACTION_NONE. */
+  uint32_t refraction_code;       /* CONDITION: original CELESTIAL_REFRACTION_* convention. */
+  uint32_t sense_code;            /* CONDITION: original CELESTIAL_ALTITUDE_SENSE_* value. */
+  uint32_t direction_code;        /* EVENT: CELESTIAL_EVENT_DIRECTION_INCREASING or DECREASING. */
+  uint32_t initially_satisfied;   /* CONDITION: 0 or 1 at start, after any crossing exactly at start. */
+  uint32_t reserved;              /* Always zero. */
+  double jde_tt;                  /* EVENT/UPPER_TRANSIT: reported TT; WINDOW: inclusive start. */
+  double end_jde_tt;              /* WINDOW: exclusive end; positive duration. */
+  double requested_level_deg;     /* CONDITION: original centre-altitude threshold. */
+  double geometric_level_deg;     /* CONDITION: resolved geometric centre-altitude threshold. */
+  double temperature_c;           /* CONDITION: requested weather; zero for REFRACTION_NONE. */
+  double pressure_hpa;            /* CONDITION: requested weather; zero for REFRACTION_NONE. */
 } CelestialAltitudeRecord;
 
 /**
  * @brief Find centre-altitude crossings for one condition over [start,end) in JDE(TT).
  * @param condition One condition; must not be null. Geometric levels are strictly inside (-90,90).
- * @param start_jde_tt Inclusive start, within the inverse calendar and physical-provider domains.
- * @param end_jde_tt Exclusive end; the nonempty interval may end at the inverse calendar's upper bound.
+ * @param start_jde_tt Inclusive start, within the supported calendar and position-model ranges.
+ * @param end_jde_tt Exclusive end; the nonempty interval may end at the supported calendar's upper bound.
  * @param latitude_deg WGS84 geodetic latitude in [-90,90] degrees.
  * @param longitude_deg Geographic longitude in [-180,180] degrees, positive east.
  * @param elevation_m WGS84 ellipsoidal height in metres, above the observer geodetic-map floor.

@@ -15,14 +15,14 @@ not a moving satellite.
 Declare civil UTC or UT1 explicitly. UTC input before 1972-01-01 is rejected as
 invalid input; the query does not automatically substitute UT1. UTC-to-UT1 uses the
 selected Delta T model and held leap-second table, not observed DUT1. The chosen
-model's own limits and the target's position-model domain apply. The chart's joint
-window does not apply. Pluto's TT position domain is [2409543.5, 2488069.5):
+model's own limits and the target's position-model domain apply.
+Pluto's TT position domain is [2409543.5, 2488069.5):
 1885-01-02 through 2100-01-01, with the end excluded.
 
 Results contain resolved JD(UT1)/JDE(TT), target/source/Delta T identity, topocentric
 RA/Dec in the true equator/equinox of date, observer distance in AU, geometric
 centre altitude and azimuth. **Azimuth is north-zero, east-positive** (east = 90°).
-`HorizontalCoord` uses a different convention: south-zero/west-positive angles.
+The C++ `HorizontalCoord` type uses a different convention: south-zero/west-positive angles.
 
 RA is optional when the equatorial projection is unresolved. Azimuth is optional at
 zenith/nadir or an unresolved horizontal projection, and absent at exactly either
@@ -119,8 +119,10 @@ int main(void) {
 
 Read optional C storage only when its presence bit is set. Unset storage has no
 meaning and need not be finite. `CELESTIAL_REFRACTION_NONE` ignores weather storage.
-Operation code `CELESTIAL_OPERATION_TOPOCENTRIC` supplies operation-wide capability
-text for `CELESTIAL_TARGET_ALL`; EQUATORIAL target records describe its position models.
+For the operation's model description, call `celestial_capability_text` with
+`CELESTIAL_OPERATION_TOPOCENTRIC` and `CELESTIAL_TARGET_ALL`.
+EQUATORIAL target records describe the underlying position models;
+see [capability queries](API.md).
 
 ## Refraction and model limits
 
@@ -130,13 +132,13 @@ Weather defaults are 15°C / 1013.25 hPa; the supported implementation window is
 input error even at unsupported altitude. Valid weather at an unsupported geometric
 altitude leaves apparent altitude absent without losing the geometric result.
 
-Bennett takes apparent altitude, so the query inverts its weather-corrected formula
-on apparent [0, 90] degrees with a bounded solve. Saemundsson is evaluated directly
-at geometric altitude. Both accept their computed apparent-horizon geometric lower
-bound through geometric 90°. Saemundsson preserves the signed residual at that
-inclusive lower bound (down to -1e-9 degrees) and the formula's tiny negative zenith
-refraction, without clamping. These support intervals do not promise atmospheric
-accuracy. No weather is inferred from height.
+Bennett's formula takes apparent altitude in [0, 90] degrees; the query solves for
+the apparent altitude that corresponds to the geometric input. Saemundsson's formula
+takes geometric altitude directly. Both support geometric inputs from their
+weather-dependent apparent horizon through 90°, inclusive. Saemundsson's apparent
+altitude at that lower bound can be slightly negative (down to -1e-9 degrees);
+its zenith refraction can also be slightly negative. These values are not clamped.
+The supported ranges do not promise atmospheric accuracy. No weather is inferred from height.
 
 The source is an apparent geocentric position model with fixed IAU1980 rotation.
 Observer translation follows Meeus 40.6/40.7 with WGS84 geometry (Chapter 11), then
@@ -144,9 +146,8 @@ direct local projection (13.5/13.6). It adds no diurnal aberration, EOP/polar mo
 observer-dependent light-time solve or solar light-deflection model. Terrain, horizon
 dip, limb and apparent-diameter corrections are not part of the centre coordinates.
 
-For altitude-event consumers, apply parallax and refraction **once**. The existing
-lunar geocentric rise/set altitude already folds in parallax/refraction/limb terms;
-do not reuse it unchanged for a topocentric centre.
+For altitude-crossing thresholds, see the
+[interval-event guide](ALTITUDE_EVENTS.md#sunrise-twilight-and-civil-clock-display).
 
 Numerical references and exact-input replay are in
 [`statistics/observer_reference.md`](../statistics/observer_reference.md).

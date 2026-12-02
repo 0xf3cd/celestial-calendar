@@ -23,7 +23,7 @@
 
 namespace {
 
-// julian_day's default conversion uses ALGO5; the reported identity must describe that calculation.
+// Daily UT1/TT conversion is fixed to ALGO5; the reported default identity must match.
 static_assert(astro::delta_t::DEFAULT_MODEL == astro::delta_t::Model::ALGO5);
 
 // NOLINTBEGIN(modernize-use-designated-initializers): C/core identity columns follow the boundary tables.

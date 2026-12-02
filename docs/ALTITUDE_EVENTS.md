@@ -13,6 +13,7 @@ result, including an empty one, does not guarantee that every event was found.
 
 This example asks when Mars is above 20° and the Sun is below −18°. The site uses WGS84
 latitude and east-positive longitude in degrees, with ellipsoidal height in metres.
+The interval endpoints are JDE(TT) day numbers; see [time and result meaning](#time-levels-and-result-meaning).
 
 ```python
 from celestial_calendar import (
@@ -77,6 +78,7 @@ are frozen copies, independent of later queries, mutable inputs and WASM memory 
 ## C++
 
 Include `altitude_events.hpp`; the functions and condition types belong to `astro::observer`.
+The C++ functions take the site first.
 Angles use `toolbox::AngleDeg`; elevation uses `toolbox::DistanceKm`, in kilometres.
 C, Python and JavaScript take elevation in metres. The equivalent program is:
 
@@ -117,6 +119,7 @@ The other functions are `altitude_events(site, condition, start_jde_tt, end_jde_
 transits identify the position model and fixed Delta T model. The [daily rise/set bindings](RISE_SET.md)
 return representative-event summaries rather than interval lists.
 
+<a id="time-levels-and-result-meaning"></a>
 ## Time, levels and result meaning
 
 - Times are **JDE(TT)**, not JD(UT1), civil UTC or local clock fields. The site is fixed throughout
@@ -126,11 +129,11 @@ return representative-event summaries rather than interval lists.
   (JavaScript `initiallySatisfied`) already reflects any crossing exactly at start; do not apply those events twice.
 - Events are chronological, with condition index breaking equal-time ties. The direction is
   increasing/decreasing **altitude**, irrespective of the condition's above/below sense.
-  Altitude queries return crossings only, never `TANGENT`.
+  Altitude queries return crossings only, not tangent contacts.
 - Windows are maximal positive-duration spans reconstructed from the initial side and detected
   crossings. An isolated equality does not split a window. Crossings at the same time are applied
   together; a crossing that leaves the combined condition unchanged does not split a window. Missed events can change the
-  reconstructed windows. An empty conjunction returns the whole requested interval.
+  reconstructed windows. With no conditions, the whole interval is returned as one window.
 - Event `condition_index`/`conditionIndex` selects its state in `result.conditions` (or
   `result.condition` for a single altitude query). Transit records carry their own target,
   position source and Delta T model.
@@ -144,7 +147,6 @@ return representative-event summaries rather than interval lists.
 Bennett accepts apparent inputs from 0° to 90° when subtracting its refraction gives a geometric level below 90°.
 Saemundsson accepts apparent inputs from 0° through the apparent altitude at 90° geometric,
 computed using the selected weather. Unattainable thresholds are invalid input.
-Keep twilight thresholds such as −6° geometric rather than passing them to either refraction model.
 
 <a id="sunrise-twilight-and-civil-clock-display"></a>
 ## Sunrise, twilight and civil-clock display
@@ -156,8 +158,8 @@ semidiameter, as in Meeus Chapter 15 and the existing
 [`rise_set::sun` constants](../src/astro/rise_set.hpp). Pass that combined threshold as a
 `GeometricLevel`; applying a refraction model again would count the atmospheric correction twice.
 These conventions assume an unobstructed horizon and do not model terrain, horizon dip or a
-changing solar semidiameter. A lunar geocentric rise/set threshold already contains parallax and
-must not be applied unchanged to this topocentric direction.
+changing solar semidiameter. A lunar geocentric rise/set threshold already contains
+parallax, refraction and limb terms and must not be applied unchanged to this topocentric direction.
 
 Convert each civil boundary to TT separately. This example searches between two UTC midnights
 and converts the returned TT moments back to UTC for display at a fixed UTC+08:00 offset.
@@ -200,7 +202,7 @@ The calendar accepts `[1867522.5,13689325.5)` in JDE(TT), from 401-01-01 through
 32768-01-01; an interval may end at the exclusive upper bound. The selected position models
 can narrow this range. Pluto requires `[2409543.5,2488069.5)`, from 1885-01-02 through
 2100-01-01, with the end excluded. Selecting other bodies does not inherit Pluto's domain.
-The chart's joint window does not apply. Samples stay inside the selected model and calendar
+Samples stay inside the selected model and calendar
 domains even when the query ends at an exclusive upper bound. These input ranges do not
 establish accuracy at distant epochs or guarantee successful computation.
 
@@ -215,8 +217,8 @@ refraction inversions and event searches:
 
 | Limit | Value |
 |---|---:|
-| Charged evaluations | 8,192 |
-| Refined turns and crossing brackets | 2,048 |
+| Total evaluations | 8,192 |
+| Extrema and crossing brackets refined | 2,048 |
 | Input conditions | 2,048 |
 | Event time resolution | `2^-20` TT day (about 0.0824 second) |
 | Inverse-level resolution | `2^-30` degree |
@@ -233,7 +235,7 @@ before native execution.
 
 A detected extremum too close to the threshold fails as an unresolved near contact.
 The implementation uses an empirical dimensionless residual limit of `2^-24`, not a physical
-error bound. At an ALGO5 value discontinuity, if the sampled sides differ across the jump,
+error bound. At a jump in the ALGO5 Delta T model's output, if the sampled sides differ across the jump,
 the query fails rather than reporting a crossing there.
 
 Detected numerical ambiguity, failed refinement or exhausted work fails the **whole query**,
@@ -247,14 +249,15 @@ throws `std::runtime_error` in C++ and `CelestialError` in the bindings. Binding
 failures have `recorded=false`; native-reported failures have `recorded=true`. Error-kind identity
 remains authoritative even if no message could be allocated.
 If several aspects of a query are invalid or fail numerically, the first detected failure
-determines the kind. Apparent-level range, model and weather checks precede sample planning;
-a work-budget failure can still precede a rejection that requires evaluating the inverse refraction.
+determines the kind. The apparent-level range, refraction model and weather are checked before
+the search. If checking whether a level is attainable requires evaluating the refraction formula,
+the query can exhaust its work allowance before discovering that input error.
 
 ## C count/fill stream
 
 The [C header](../src/shared_lib/celestial.h) declares `celestial_altitude_events`,
 `celestial_upper_transits` and `celestial_observing_windows`. Conditions are 40 bytes and tagged
-records are 88 bytes on the supported native64/wasm32 ABIs. Existing refraction codes are retained:
+records are 88 bytes on the supported native64/wasm32 ABIs. The refraction codes are:
 NONE/BENNETT/SAEMUNDSSON = 0/1/2.
 
 Call with null slots and capacity zero to obtain the total. On success, a fill writes exactly

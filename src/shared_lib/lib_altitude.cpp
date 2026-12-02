@@ -128,7 +128,6 @@ struct ConditionRecords {
     return requested.size() + computed.composed.reported_events.size() + windows.size();
   }
 
-  // NOLINTNEXTLINE(bugprone-exception-escape): replay_start has already rejected unnamed event directions.
   auto write(std::size_t index, CelestialAltitudeRecord& record) const noexcept -> void {
     record = {};
     if (index < requested.size()) {
@@ -159,7 +158,8 @@ struct ConditionRecords {
       const auto& event = computed.composed.reported_events[index];
       record.tag = CELESTIAL_ALTITUDE_RECORD_EVENT;
       record.condition_index = event.condition_index;
-      record.direction_code = lib::codes::code_of(event.direction);
+      record.direction_code = event.direction == astro::ephemeris::EventDirection::INCREASING
+        ? CELESTIAL_EVENT_DIRECTION_INCREASING : CELESTIAL_EVENT_DIRECTION_DECREASING;
       record.jde_tt = event.jde_tt;
       return;
     }

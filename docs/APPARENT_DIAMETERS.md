@@ -24,6 +24,9 @@ Supplying `Observer` selects topocentric distance. Omitting it selects geocentri
 distance. Sites use WGS84 geodetic latitude, east-positive longitude and signed
 ellipsoidal elevation in metres.
 
+JavaScript's `radiusDefinitionCode` is 1 for the IAU 2015 solar nominal radius,
+2 for the JPL SSD satellite mean radius, or 3 for the JPL SSD planet equatorial radius.
+
 ```js
 import { init, diameter } from "@0xf3cd/celestial";
 
@@ -38,7 +41,7 @@ console.log(disk.diameterArcsec, disk.radiusDefinitionCode, disk.deltaTModel);
 
 JavaScript results and their time records are frozen copies. Python
 returns frozen dataclasses. Select the Delta T model with Python's `delta_t_model`
-keyword or JavaScript's `model` option, using the existing selectors; a result
+keyword or JavaScript's `model` option; a result
 records the resolved identity, never `default`.
 
 ```cpp
@@ -59,6 +62,7 @@ int main() {
 For direct geometry use `diameter(DistanceKm, DistanceAu)`. For an existing
 JDE(TT), `geocentric(jde_tt, target)` returns `Size` with distance and angle.
 `topocentric(times, observer, target)` accepts an explicit same-instant UT1/TT pair.
+
 For C, this complete program queries the Moon from a site 50 m above the WGS84 ellipsoid:
 
 ```c
@@ -92,8 +96,6 @@ adopted scale rather than a measured time-varying limb. The Moon uses the JPL SS
 mean radius, 1737.4 km, rather than an almanac lunar-k convention. Planets use the
 JPL SSD equatorial radius as a scalar disk. Saturn's value excludes rings; this
 query does not compute an aspect-dependent ellipse, orientation or illuminated width.
-JavaScript's `radiusDefinitionCode` is 1 for the IAU 2015 solar nominal radius,
-2 for the JPL SSD satellite mean radius, or 3 for the JPL SSD planet equatorial radius.
 The [source record](../src/test/provenance/diameter/radii.json) lists all ten radii
 and the [reference notes](../statistics/diameter_reference.md) explain validation.
 
@@ -103,8 +105,7 @@ observer-dependent light-time solve, limb or refraction correction.
 
 ## Times and failures
 
-The position model's domain and the selected Delta T model's limits apply;
-the chart's joint window does not apply. Pluto's TT domain is
+The position model's domain and the selected Delta T model's limits apply. Pluto's TT domain is
 [2409543.5,2488069.5): 1885-01-02 through 2100-01-01, with the end excluded.
 UTC starts at 1972-01-01;
 derived UT1 is modelled, not observed DUT1. Use explicit UT1 for earlier civil input.

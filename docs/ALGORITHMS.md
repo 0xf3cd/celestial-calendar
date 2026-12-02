@@ -68,7 +68,8 @@ absence of a model-specific bound does not promise useful accuracy at arbitrary 
 
 Selectable operations follow `delta_t::DEFAULT_MODEL`. Convenience UTC/UT1/TT conversions and Jieqi TT-to-UT1
 conversion retain fixed Algo5 even if that selectable default changes. Topocentric positions and apparent
-diameters select ΔT; daily rise/set reports the default model identity, while interval altitude events fix ALGO5.
+diameters accept a ΔT model choice; daily rise/set reports the default model identity,
+while interval altitude events fix ALGO5.
 Operation-specific civil and derived-TT limits still apply; see
 [Time scales](DESIGN.md#time-scales), [UTC conversions](UTC_CONVERSIONS.md) and
 [Validation](VALIDATION.md).

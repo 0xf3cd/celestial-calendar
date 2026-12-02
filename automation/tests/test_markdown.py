@@ -146,10 +146,14 @@ def link_problem(name: str, target: str) -> str | None:
 
 
 def test_release_body_links_resolve_from_repository_root():
+  targets = [target for _, target in links(tokens((REPO / "docs/RELEASE_NOTES.md").read_text()))]
+  assert all(target.startswith("#") or re.match(r"https?://", target) for target in targets), (
+    "Release-body links must use absolute HTTP(S) URLs or same-document anchors"
+  )
   problems = [
     problem
-    for _, target in links(tokens((REPO / "docs/RELEASE_NOTES.md").read_text()))
-    if (problem := link_problem("README.md", target))
+    for target in targets
+    if (problem := link_problem("docs/RELEASE_NOTES.md" if target.startswith("#") else "README.md", target))
   ]
   assert not problems, "\n".join(problems)
 

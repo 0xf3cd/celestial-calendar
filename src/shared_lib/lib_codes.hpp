@@ -25,7 +25,6 @@
 #include "earth.hpp"
 #include "earth/refraction.hpp"
 #include "ephemeris.hpp"
-#include "ephemeris_events.hpp"
 #include "house.hpp"
 
 namespace lib::codes {
@@ -256,17 +255,6 @@ static_assert(complete_targets());
 /** @brief Encode a core target for a caller-owned record. */
 [[nodiscard]] inline auto code_of(const astro::ephemeris::Target value) -> uint32_t {
   return detail::from_value(TARGETS, value).code;
-}
-
-/** @brief Encode an event direction independently of its core enum ordinal. */
-[[nodiscard]] inline auto code_of(const astro::ephemeris::EventDirection direction) -> uint32_t {
-  using enum astro::ephemeris::EventDirection;
-  switch (direction) {
-    case INCREASING: return CELESTIAL_EVENT_DIRECTION_INCREASING;
-    case DECREASING: return CELESTIAL_EVENT_DIRECTION_DECREASING;
-    case TANGENT:    return CELESTIAL_EVENT_DIRECTION_TANGENT;
-  }
-  throw std::runtime_error { "Unsupported event direction" };
 }
 
 } // namespace lib::codes

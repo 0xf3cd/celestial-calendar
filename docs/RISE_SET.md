@@ -27,11 +27,8 @@ The threshold h0 is the altitude of the body's centre at rise and set.
 | Query | Meaning of the Gregorian UT1 date | Coordinates and rise/set altitude |
 |---|---|---|
 | Solar | The query picks the transit nearest 12h local mean time on this date. Rise/set may lie outside this UT1 date. | Geocentric centre; standard h0 = −50′, twilight −6°/−12°/−18°. |
-| Lunar | Events in [0h,24h) UT1. | Geocentric centre; h0 = 0.7275 Π − horizon refraction, with Π evaluated at midday. |
-| Planetary | Events in [0h,24h) UT1. | Topocentric centre from a WGS84 site, without atmospheric refraction. Standard h0 = −34′ includes horizon refraction. |
-
-For lunar and planetary queries, a rise or set exactly at 0h UT1 is excluded;
-see [selection and domains](#missing-events-selection-and-domains).
+| Lunar | Events in [0h,24h) UT1; [midnight exception](#missing-events-selection-and-domains). | Geocentric centre; h0 = 0.7275 Π − horizon refraction, with Π evaluated at midday. |
+| Planetary | Events in [0h,24h) UT1; [midnight exception](#missing-events-selection-and-domains). | Topocentric centre from a WGS84 site, without atmospheric refraction. Standard h0 = −34′ includes horizon refraction. |
 
 Longitude is east-positive. For the solar query, +180° and −180° can select
 transits one day apart: 12h local mean time is 0h UT1 at +180° and 24h UT1 at −180°.
