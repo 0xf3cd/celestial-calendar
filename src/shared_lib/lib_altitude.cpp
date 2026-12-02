@@ -156,6 +156,9 @@ struct ConditionRecords {
     index -= requested.size();
     if (index < computed.composed.reported_events.size()) {
       const auto& event = computed.composed.reported_events[index];
+      assert(event.direction == astro::ephemeris::EventDirection::INCREASING
+        or event.direction == astro::ephemeris::EventDirection::DECREASING);
+
       record.tag = CELESTIAL_ALTITUDE_RECORD_EVENT;
       record.condition_index = event.condition_index;
       record.direction_code = event.direction == astro::ephemeris::EventDirection::INCREASING
