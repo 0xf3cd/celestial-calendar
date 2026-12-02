@@ -145,6 +145,15 @@ def link_problem(name: str, target: str) -> str | None:
   return None
 
 
+def test_release_body_links_resolve_from_repository_root():
+  problems = [
+    problem
+    for _, target in links(tokens((REPO / "docs/RELEASE_NOTES.md").read_text()))
+    if (problem := link_problem("README.md", target))
+  ]
+  assert not problems, "\n".join(problems)
+
+
 def bare_repo_urls(parsed: list[Token]) -> list[str]:
   """Words outside links that name this repository; GFM links a URL written as plain text, markdown-it does not."""
   found, depth = [], 0
@@ -357,10 +366,11 @@ def test_links_name_existing_paths_and_explicit_anchors():
       "docs/examples/utc_jieqi/example.cpp",
       "立冬\nUTC: 2026-11-07 09:52\nUTC+8: 2026-11-07 17:52\n",
     ),
-    ("docs/OBSERVER.md", 0, 2, None, ""),
-    ("docs/OBSERVER.md", 1, 2, None, ""),
+    ("docs/OBSERVER.md", 0, 1, None, ""),
     ("docs/ALTITUDE_EVENTS.md", 0, 1, None, ""),
-    ("docs/RISE_SET.md", 0, 1, None, "sunrise: absent\nlunar transit: "),
+    ("docs/RISE_SET.md", 0, 2, None, "sunrise: absent\nlunar transit: "),
+    ("docs/RISE_SET.md", 1, 2, None, ""),
+    ("docs/APPARENT_DIAMETERS.md", 0, 1, None, ""),
   ],
 )
 def test_cpp_quickstart_compiles_and_runs(tmp_path, guide, block_index, block_count, example, expected):
@@ -474,6 +484,7 @@ def test_altitude_c_program_compiles_as_c11_and_runs_against_the_real_exports(tm
   ("guide", "block_index", "block_count", "export_source", "truncated"),
   [
     ("docs/APPARENT_DIAMETERS.md", 0, 1, "lib_diameter.cpp", False),
+    ("docs/OBSERVER.md", 0, 1, "lib_observer.cpp", False),
     ("docs/API.md", 1, 2, "lib_events.cpp", False),
     ("docs/API.md", 1, 2, "lib_events.cpp", True),
   ],
@@ -535,7 +546,11 @@ def test_c_query_examples_compile_and_run(tmp_path, guide, block_index, block_co
     assert result.stderr.startswith("Longitude event output truncated: 0 of ")
   else:
     result.check_returncode()
-    assert result.stdout and result.stderr == ""
+    assert result.stderr == ""
+    if guide == "docs/OBSERVER.md":
+      assert result.stdout == ""
+    else:
+      assert result.stdout
     if guide == "docs/APPARENT_DIAMETERS.md":
       assert re.fullmatch(r"Moon diameter: [0-9.]+ arcsec\n", result.stdout)
 
@@ -681,6 +696,8 @@ def test_python_main_reconciles_actual_execution_count(python_reader, tmp_path, 
   (root / "bindings/python/README.md").write_text(guide, encoding="utf-8")
   (root / "README.md").write_text("```python\nprint('root')\n```\n\n```text\nroot\n```\n", encoding="utf-8")
   (root / "docs").mkdir()
+  (root / "docs/OBSERVER.md").write_text("```python\nprint('observer')\n```\n", encoding="utf-8")
+  (root / "docs/APPARENT_DIAMETERS.md").write_text("```python\nprint('diameter')\n```\n", encoding="utf-8")
   (root / "docs/ALTITUDE_EVENTS.md").write_text("```python\nprint('altitude')\n```\n", encoding="utf-8")
   (root / "docs/RISE_SET.md").write_text("```python\nprint('daily')\n```\n", encoding="utf-8")
   calls = []
@@ -710,6 +727,8 @@ def test_python_main_reconciles_actual_execution_count(python_reader, tmp_path, 
       "print('root')\n",
       "print('one')\n",
       "print('two')\n",
+      "print('observer')\n",
+      "print('diameter')\n",
       "print('altitude')\n",
       "print('daily')\n",
     ]

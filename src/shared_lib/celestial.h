@@ -1058,7 +1058,7 @@ typedef struct CelestialTopocentricPosition {
  * @param refraction_code NONE (default-off policy), BENNETT or SAEMUNDSSON.
  * @param temperature_c Temperature in [-90, 60] C when refraction is enabled; otherwise unused.
  * @param pressure_hpa Pressure in [300, 1100] hPa when refraction is enabled; otherwise unused.
- * @return Owned result with optional direction/refraction fields; valid is false on failure.
+ * @return Result by value with optional direction/refraction fields; valid is false on failure.
  * @note Provider position domains apply. UTC-derived UT1 is modelled, not observed DUT1.
  *       Fixed IAU1980 axes; no added diurnal aberration, polar motion or observer light-time solve.
  *       Unsupported refraction altitude leaves only that field absent. Undefined azimuth/RA does
@@ -1104,8 +1104,8 @@ typedef struct CelestialApparentDiameter {
  * @param centre_code GEOCENTRIC or TOPOCENTRIC; only TOPOCENTRIC reads the site fields.
  * @param latitude_deg WGS84 geodetic latitude in [-90, 90], unused for GEOCENTRIC.
  * @param longitude_deg East longitude in [-180, 180], unused for GEOCENTRIC.
- * @param elevation_m Ellipsoidal height in metres, with the observer query's admission; unused for GEOCENTRIC.
- * @return Owned scalar disk and its radius/distance/time/source identities, or valid=false on failure.
+ * @param elevation_m Ellipsoidal height in metres, with the observer query's height limits; unused for GEOCENTRIC.
+ * @return Disk size by value and its radius/distance/time/source identities, or valid=false on failure.
  * @note Uses existing provider distance and optional observer translation, without a new light-time solve.
  *       Solar radius is nominal, lunar radius mean, planetary radius equatorial; Saturn excludes rings.
  *       Provider position domains apply without a chart/rate window. A resolved observer inside the
@@ -1195,7 +1195,7 @@ CELESTIAL_API CelestialSolarRiseSet celestial_solar_rise_set(int32_t year, uint3
  * @param refraction_code BENNETT or SAEMUNDSSON; NONE is rejected.
  * @param temperature_c Finite temperature greater than -273 Celsius.
  * @param pressure_hpa Finite positive pressure in hPa.
- * @return TT events by value, polar topology and source/model codes, or valid=false.
+ * @return TT events by value, polar day/night/neither and source/model codes, or valid=false.
  * @note Uses geocentric coordinates and h0 = 0.7275 * midday horizontal parallax - horizon refraction.
  *       Any event can be absent without polar day/night. Of two rises or sets, returns the later;
  *       of two transits, the earlier. A rise or set exactly at 0h UT1 belongs to neither neighbouring day.
@@ -1212,9 +1212,9 @@ CELESTIAL_API CelestialLunarRiseSet celestial_lunar_rise_set(int32_t year, uint3
  * @param day Valid Gregorian day.
  * @param latitude_deg WGS84 geodetic latitude in [-90,90].
  * @param longitude_deg East longitude in [-180,180].
- * @param elevation_m Signed WGS84 ellipsoidal height in metres, subject to the observer's admission.
+ * @param elevation_m Signed WGS84 ellipsoidal height in metres, subject to the observer's height limits.
  * @param h0_deg Airless topocentric centre altitude in [-90,90]; standard rise/set uses -34/60.
- * @return TT events by value, polar topology and source/model codes, or valid=false.
+ * @return TT events by value, polar day/night/neither and source/model codes, or valid=false.
  * @note Parallax is already in the coordinates; standard refraction is in h0. Elevation changes the
  *       site vector, not the horizon plane. Window and representative selection match the lunar query.
  *       Every provider sample must fit its EQUATORIAL domain, including estimates and derivatives
@@ -1255,12 +1255,12 @@ typedef struct CelestialAltitudeRecord {
   uint32_t tag;                  /* A CELESTIAL_ALTITUDE_RECORD_* code. */
   uint32_t condition_index;      /* CONDITION/EVENT: zero-based input condition index. */
   uint32_t target_code;          /* CONDITION/UPPER_TRANSIT: physical CELESTIAL_TARGET_* code. */
-  uint32_t position_source_code; /* CONDITION/UPPER_TRANSIT: CELESTIAL_POSITION_SOURCE_* code. */
-  uint32_t delta_t_model_code;   /* CONDITION/UPPER_TRANSIT: fixed CELESTIAL_DELTA_T_MODEL_ALGO5. */
+  uint32_t source_code;          /* CONDITION/UPPER_TRANSIT: CELESTIAL_POSITION_SOURCE_* code. */
+  uint32_t delta_t_identity_code; /* CONDITION/UPPER_TRANSIT: fixed CELESTIAL_DELTA_T_MODEL_ALGO5. */
   uint32_t refraction_code;      /* CONDITION: original CELESTIAL_REFRACTION_* convention. */
   uint32_t sense_code;           /* CONDITION: original CELESTIAL_ALTITUDE_SENSE_* value. */
   uint32_t direction_code;       /* EVENT: CELESTIAL_EVENT_DIRECTION_INCREASING or DECREASING. */
-  uint32_t initially_satisfied;  /* CONDITION: 0 or 1 immediately after start-event replay. */
+  uint32_t initially_satisfied;  /* CONDITION: 0 or 1 at start, after any crossing exactly at start. */
   uint32_t reserved;             /* Always zero. */
   double jde_tt;                /* EVENT/UPPER_TRANSIT: reported TT; WINDOW: inclusive start. */
   double end_jde_tt;             /* WINDOW: exclusive end; positive duration. */
@@ -1273,11 +1273,11 @@ typedef struct CelestialAltitudeRecord {
 /**
  * @brief Find centre-altitude crossings for one condition over [start,end) in JDE(TT).
  * @param condition One condition; must not be null. Geometric levels are strictly inside (-90,90).
+ * @param start_jde_tt Inclusive start, within the inverse calendar and physical-provider domains.
+ * @param end_jde_tt Exclusive end; the nonempty interval may end at the inverse calendar's upper bound.
  * @param latitude_deg WGS84 geodetic latitude in [-90,90] degrees.
  * @param longitude_deg Geographic longitude in [-180,180] degrees, positive east.
  * @param elevation_m WGS84 ellipsoidal height in metres, above the observer geodetic-map floor.
- * @param start_jde_tt Inclusive start, within the inverse calendar and physical-provider domains.
- * @param end_jde_tt Exclusive end; the nonempty interval may end at the inverse calendar's upper bound.
  * @param record_count Required total-record output; set to zero on failure.
  * @param slots Caller-owned output storage; may be null only when slot_count is zero.
  * @param slot_count Capacity; a short fill returns the exact prefix without changing the full total.
@@ -1289,7 +1289,7 @@ typedef struct CelestialAltitudeRecord {
  *       Refraction weather outside [-90,60] degrees Celsius or [300,1100] hPa is CELESTIAL_ERROR_INVALID_INPUT.
  *       Use celestial_last_error_kind to distinguish empty success.
  */
-CELESTIAL_API uint32_t celestial_altitude_events(const CelestialAltitudeCondition *condition, double latitude_deg, double longitude_deg, double elevation_m, double start_jde_tt, double end_jde_tt, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count);
+CELESTIAL_API uint32_t celestial_altitude_events(const CelestialAltitudeCondition *condition, double start_jde_tt, double end_jde_tt, double latitude_deg, double longitude_deg, double elevation_m, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count);
 
 /**
  * @brief Find upper meridian passages over [start,end) in JDE(TT).
@@ -1297,18 +1297,18 @@ CELESTIAL_API uint32_t celestial_altitude_events(const CelestialAltitudeConditio
  * @note Sampling limits, site, domain, count/fill and failure contracts match celestial_altitude_events.
  *       At a geographic pole, passage is relative to the supplied longitude.
  */
-CELESTIAL_API uint32_t celestial_upper_transits(uint32_t target_code, double latitude_deg, double longitude_deg, double elevation_m, double start_jde_tt, double end_jde_tt, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count);
+CELESTIAL_API uint32_t celestial_upper_transits(uint32_t target_code, double start_jde_tt, double end_jde_tt, double latitude_deg, double longitude_deg, double elevation_m, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count);
 
 /**
- * @brief Intersect altitude conditions and retain their companion events over [start,end) in JDE(TT).
+ * @brief Intersect altitude conditions and retain their detected crossings over [start,end) in JDE(TT).
  * @param conditions Input condition list; may be null only when condition_count is zero.
  * @param condition_count Number of input conditions. An empty conjunction returns the whole interval.
  * @note Site, domain, count/fill and failure contracts match celestial_altitude_events. Windows are
- *       maximal positive-duration operational spans, not strict point sets at isolated equalities.
+ *       maximal positive-duration intervals, not strict point sets at isolated equalities.
  *       Windows are reconstructed from detected crossings, with the same sampling limits.
  *       Failure in any condition fails the whole query.
  */
-CELESTIAL_API uint32_t celestial_observing_windows(const CelestialAltitudeCondition *conditions, uint32_t condition_count, double latitude_deg, double longitude_deg, double elevation_m, double start_jde_tt, double end_jde_tt, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count);
+CELESTIAL_API uint32_t celestial_observing_windows(const CelestialAltitudeCondition *conditions, uint32_t condition_count, double start_jde_tt, double end_jde_tt, double latitude_deg, double longitude_deg, double elevation_m, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count);
 
 #ifdef __cplusplus
 }

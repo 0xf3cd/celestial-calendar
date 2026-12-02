@@ -169,16 +169,58 @@ int main() {
 }
 ```
 
-The solar result is centred on the selected local transit; the lunar result belongs to
-the UT1 date's `[0h,24h)` window. The example displays UT1, not UTC or local time.
-Use `julian_day::jde_to_utc` for UTC display within its conversion domain. Missing
-events are `std::nullopt`; inspect `result.polar` separately for polar topology.
-Invalid input throws `std::invalid_argument`; numerical failure throws `std::runtime_error`.
-Pass a twilight constant such as `astro::rise_set::sun::CIVIL_TWILIGHT` (−6°)
+The example displays UT1; use `julian_day::jde_to_utc` for UTC display within its
+conversion domain. Missing events are `std::nullopt`. Inspect `result.polar`
+separately for polar day, polar night or neither.
+
+To change the threshold, pass a twilight constant such as `astro::rise_set::sun::CIVIL_TWILIGHT` (−6°)
 as the third solar argument. Pass `astro::earth::refraction::Params` as the
 third lunar argument to change horizon weather.
-For a WGS84 site with elevation, follow the
-[planetary C++ example](OBSERVER.md#planetary-rise-set-cpp), which uses `planet_rise_set.hpp`.
+
+<a id="planetary-rise-set-cpp"></a>
+### Planetary rise, transit and set
+
+Include `planet_rise_set.hpp` for Mercury through Pluto. It takes an
+`observer::Observer` so WGS84 height participates in parallax:
+
+```cpp
+#include "planet_rise_set.hpp"
+#include "ymd.hpp"
+
+int main() {
+  const astro::observer::Observer site {
+    .location = { .latitude = astro::toolbox::AngleDeg { 40.0 },
+                  .longitude = astro::toolbox::AngleDeg { 0.0 } },
+    .elevation = astro::toolbox::DistanceKm { 0.1 },
+  };
+  const auto events = astro::rise_set::planet::calculate(
+    util::to_ymd(2026, 11, 7), site, astro::ephemeris::Target::MARS
+  );
+  if (events.rise_jde_tt.has_value()) {
+    const auto rise_ut1 = astro::julian_day::jde_to_ut1(*events.rise_jde_tt);
+    return rise_ut1.ymd == util::to_ymd(2026, 11, 7) ? 0 : 1;
+  }
+  return 0;
+}
+```
+
+The result is `rise_set::Result`, with optional TT events and a `Polar` flag.
+Its daily selection rules are described [below](#missing-events-selection-and-domains).
+The default `STANDARD_CENTER_ALTITUDE` is −34 arcminutes, the centre/point-source
+standard-refraction convention of Meeus Chapter 15, p. 101. Coordinates already
+include parallax but no refraction; apply neither correction again.
+No limb radius, terrain or horizon dip is added. An optional fourth argument
+sets a different topocentric geometric centre altitude in [-90,90] degrees;
+it does not configure weather.
+
+The query fixes IAU1980 axes and `delta_t::DEFAULT_MODEL` (currently ALGO5),
+with no per-call Delta T selector. Use `ephemeris::source_of(target)` and
+`ephemeris::position_domain(target)` for the source identity and TT domain.
+Invalid input or an out-of-domain sample raises `std::invalid_argument`; the error
+includes the request date and underlying cause. Unresolved RA or a failed numerical
+solve raises `std::runtime_error`, not an absent event.
+Reference conditions and regression allowances are in
+[`statistics/planet_rise_set_reference.md`](../statistics/planet_rise_set_reference.md).
 
 ## C
 
@@ -193,14 +235,15 @@ Each return value has a `valid` flag. On failure, read
 These two error readers preserve the error state. On success, test `present_fields & CELESTIAL_PRESENT_RISE`
 before reading `rise_jde_tt`; use `CELESTIAL_PRESENT_TRANSIT` and
 `CELESTIAL_PRESENT_SET` for the other slots. Absent slots are zero.
-The example prints `Sun polar topology: 1`, where 1 is `CELESTIAL_RISE_SET_POLAR_DAY`.
+The example prints `Sun polar code: 1`, where 1 is `CELESTIAL_RISE_SET_POLAR_DAY`.
 
 <a id="missing-events-selection-and-domains"></a>
 
 ## Missing events, selection and domains
 
-`none`, `day` and `night` describe polar topology relative to the selected
-altitude. Missing rise, set or transit alone does not establish polar day/night.
+`polar` is `day` or `night` when there are no crossings and the altitude stays
+on one side of the threshold; otherwise it is `none`.
+Missing rise, set or transit alone does not establish polar day/night.
 For lunar and planetary queries, if the day contains two rises or two sets,
 the later one is returned; if it contains two transits, the earlier one is
 returned. A rise or set exactly at 0h UT1 is returned for neither neighbouring
@@ -218,14 +261,16 @@ text (`CELESTIAL_OPERATION_RISE_SET`) and Python
 `capability_text(CapabilityOperation.EQUATORIAL, target)` reports a body's TT domain;
 in C, query `CELESTIAL_OPERATION_EQUATORIAL` with the target code.
 JavaScript has no capability-query API. Pluto's position domain is
-[2409543.5,2488069.5) JDE(TT), with the end excluded. Every actual daily-query
-provider sample must fit, including both day endpoints, transit estimates and Newton
-derivative samples outside their root brackets. A daily query near either endpoint
-can fail even if the TT equivalent of the input date's 0h UT1 is inside that interval.
-A date whose samples leave a provider's domain raises Python `ValueError` or
+[2409543.5,2488069.5) JDE(TT): 1885-01-02 through 2100-01-01, with the end excluded.
+The calculation samples both day endpoints and may evaluate transit estimates and
+derivatives outside the day. Near a domain endpoint, the query can therefore fail
+even if the TT equivalent of 0h UT1 is in range. For a 40°N, 0°E, zero-height
+site with the default model, 1885-01-02 and 2099-12-31 are rejected,
+while 1885-01-03 and 2099-12-30 succeed; other sites can differ.
+A date whose samples leave a position model's domain raises Python `ValueError` or
 JavaScript `RangeError`.
 
-Gregorian input years are [1,32767], subject to time-conversion and provider limits.
+Gregorian input years are [1,32767], subject to time-conversion and position-model limits.
 Clock display has a separate [conversion domain and historical/future UTC policy](UTC_CONVERSIONS.md).
 The Python/JavaScript date adapters also have their host date-range limits.
 

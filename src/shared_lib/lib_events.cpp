@@ -23,7 +23,6 @@
 
 namespace {
 
-using astro::ephemeris::EventDirection;
 using astro::ephemeris::Motion;
 using astro::toolbox::AngleDeg;
 
@@ -47,15 +46,6 @@ auto check_interval(const double start_jde_tt, const double end_jde_tt) -> void 
       std::format("Event query exceeds {} TT days", astro::ephemeris::EVENT_MAXIMUM_QUERY_SPAN_TT_DAYS)
     };
   }
-}
-
-auto direction_code_of(const EventDirection direction) -> uint32_t {
-  switch (direction) {
-    case EventDirection::INCREASING: return CELESTIAL_EVENT_DIRECTION_INCREASING;
-    case EventDirection::DECREASING: return CELESTIAL_EVENT_DIRECTION_DECREASING;
-    case EventDirection::TANGENT:    return CELESTIAL_EVENT_DIRECTION_TANGENT;
-  }
-  throw std::runtime_error { "Unsupported event direction" };
 }
 
 auto motion_code_of(const Motion motion) -> uint32_t {
@@ -110,7 +100,7 @@ auto celestial_longitude_events(
           .jde_tt = event.jde_tt,
           .longitude_deg = event.longitude.deg(),
           .longitude_rate_deg_per_tt_day = event.longitude_rate.deg_per_tt_day,
-          .direction_code = direction_code_of(event.direction),
+          .direction_code = lib::codes::code_of(event.direction),
         };
       }
     );
@@ -207,7 +197,7 @@ auto celestial_longitude_difference_events(
           .longitude_rate_a_deg_per_tt_day = event.longitude_rate_a.deg_per_tt_day,
           .longitude_rate_b_deg_per_tt_day = event.longitude_rate_b.deg_per_tt_day,
           .signed_difference_deg = event.signed_difference.deg(),
-          .direction_code = direction_code_of(event.direction),
+          .direction_code = lib::codes::code_of(event.direction),
         };
       }
     );

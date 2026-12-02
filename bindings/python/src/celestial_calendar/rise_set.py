@@ -8,7 +8,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Owned solar transit-centred and lunar/planetary UT1-day results."""
+"""Immutable solar transit-centred and lunar/planetary UT1-day results."""
 
 from dataclasses import dataclass
 from enum import StrEnum
@@ -20,7 +20,7 @@ from ._protocol import finite
 from .observer import RefractionParams
 
 
-class PolarTopology(StrEnum):
+class Polar(StrEnum):
   """DAY stays above the event threshold all day; NIGHT stays below; NONE is neither."""
 
   NONE = "none"
@@ -35,7 +35,7 @@ class SolarRiseSet:
   source: ModelKey
   delta_t_model: ModelKey
   nutation_model: ModelKey
-  polar: PolarTopology
+  polar: Polar
   rise_jde_tt: float | None
   transit_jde_tt: float
   set_jde_tt: float | None
@@ -54,7 +54,7 @@ class LunarRiseSet:
   source: ModelKey
   delta_t_model: ModelKey
   nutation_model: ModelKey
-  polar: PolarTopology
+  polar: Polar
   rise_jde_tt: float | None
   transit_jde_tt: float | None
   set_jde_tt: float | None
@@ -69,7 +69,7 @@ class PlanetRiseSet:
   source: ModelKey
   delta_t_model: ModelKey
   nutation_model: ModelKey
-  polar: PolarTopology
+  polar: Polar
   rise_jde_tt: float | None
   transit_jde_tt: float | None
   set_jde_tt: float | None
@@ -87,7 +87,7 @@ def _events(
   native: _abi.CelestialSolarRiseSet | _abi.CelestialLunarRiseSet | _abi.CelestialPlanetRiseSet,
   target: Target,
 ) -> dict:
-  """Validate identities, topology and every absent slot before copying the scalar values."""
+  """Validate identities, the polar flag and every absent slot before copying the scalar values."""
   if native.source_code != position_source_code(target):
     raise ValueError("unexpected rise/set position source")
   if native.delta_t_identity_code != constant("DELTA_T_MODEL_ALGO5"):
@@ -100,8 +100,8 @@ def _events(
   mask = native.present_fields
   if mask & ~(rise | transit | setting):
     raise ValueError("unknown rise/set presence bits")
-  polar = enum_member(PolarTopology, "RISE_SET_POLAR", native.polar_code)
-  if polar is not PolarTopology.NONE and mask & (rise | setting):
+  polar = enum_member(Polar, "RISE_SET_POLAR", native.polar_code)
+  if polar is not Polar.NONE and mask & (rise | setting):
     raise ValueError("polar result contains a crossing")
   if target is Target.SUN and not mask & transit:
     raise ValueError("solar transit is absent")

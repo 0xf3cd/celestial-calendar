@@ -17,6 +17,7 @@
 #include <cstring>
 #include <limits>
 #include <span>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -58,7 +59,7 @@ auto events(
   CelestialAltitudeRecord* slots,
   const uint32_t capacity
 ) -> uint32_t {
-  return celestial_altitude_events(input, 0.0, -77.0, 0.0, 2451545.0, 2451546.0, count, slots, capacity);
+  return celestial_altitude_events(input, 2451545.0, 2451546.0, 0.0, -77.0, 0.0, count, slots, capacity);
 }
 
 /** @brief Check the fields that a tag does not own against an all-zero record. */
@@ -66,7 +67,7 @@ auto zero_unused(CelestialAltitudeRecord record) -> bool {
   const uint32_t tag = record.tag;
   record.tag = 0;
   if (tag == CELESTIAL_ALTITUDE_RECORD_CONDITION) {
-    record.condition_index = record.target_code = record.position_source_code = record.delta_t_model_code = 0;
+    record.condition_index = record.target_code = record.source_code = record.delta_t_identity_code = 0;
     record.refraction_code = record.sense_code = record.initially_satisfied = 0;
     record.requested_level_deg = record.geometric_level_deg = record.temperature_c = record.pressure_hpa = 0.0;
   } else if (tag == CELESTIAL_ALTITUDE_RECORD_EVENT) {
@@ -75,7 +76,7 @@ auto zero_unused(CelestialAltitudeRecord record) -> bool {
   } else if (tag == CELESTIAL_ALTITUDE_RECORD_WINDOW) {
     record.jde_tt = record.end_jde_tt = 0.0;
   } else if (tag == CELESTIAL_ALTITUDE_RECORD_UPPER_TRANSIT) {
-    record.target_code = record.position_source_code = record.delta_t_model_code = 0;
+    record.target_code = record.source_code = record.delta_t_identity_code = 0;
     record.jde_tt = 0.0;
   } else {
     return false;
@@ -126,8 +127,8 @@ TEST(AltitudeCAbi, TagsMetadataDirectionsAndUnusedFieldsMatchTypedCpp) {
   );
   EXPECT_EQ(slots.front().tag, CELESTIAL_ALTITUDE_RECORD_CONDITION);
   EXPECT_EQ(slots.front().target_code, CELESTIAL_TARGET_SUN);
-  EXPECT_EQ(slots.front().position_source_code, CELESTIAL_POSITION_SOURCE_SUN_VSOP87D);
-  EXPECT_EQ(slots.front().delta_t_model_code, CELESTIAL_DELTA_T_MODEL_ALGO5);
+  EXPECT_EQ(slots.front().source_code, CELESTIAL_POSITION_SOURCE_SUN_VSOP87D);
+  EXPECT_EQ(slots.front().delta_t_identity_code, CELESTIAL_DELTA_T_MODEL_ALGO5);
   EXPECT_EQ(slots.front().refraction_code, CELESTIAL_REFRACTION_NONE);
   EXPECT_EQ(slots.front().sense_code, CELESTIAL_ALTITUDE_SENSE_ABOVE);
   EXPECT_EQ(slots.front().initially_satisfied, static_cast<uint32_t>(expected.condition.initially_satisfied));
@@ -136,7 +137,7 @@ TEST(AltitudeCAbi, TagsMetadataDirectionsAndUnusedFieldsMatchTypedCpp) {
     EXPECT_EQ(record.tag, CELESTIAL_ALTITUDE_RECORD_EVENT);
     EXPECT_EQ(record.condition_index, 0U);
     EXPECT_DOUBLE_EQ(record.jde_tt, expected.events.at(index).jde_tt);
-    EXPECT_EQ(record.direction_code, static_cast<uint32_t>(expected.events.at(index).direction));
+    EXPECT_EQ(record.direction_code, index == 0 ? CELESTIAL_EVENT_DIRECTION_DECREASING : CELESTIAL_EVENT_DIRECTION_INCREASING);
   }
   for (const auto& record : std::span { slots.data(), count }) {
     EXPECT_TRUE(zero_unused(record));
@@ -151,7 +152,7 @@ TEST(AltitudeCAbi, PublicRefractionCodesAndWeatherSurviveBothModelMappings) {
     input.pressure_hpa = 1013.25;
     auto slots = sentinels();
     uint32_t count = 99;
-    ASSERT_EQ(celestial_altitude_events(&input, 90.0, -77.0, 0.0, 2451545.0, 2451545.25, &count, slots.data(), 16), 1U);
+    ASSERT_EQ(celestial_altitude_events(&input, 2451545.0, 2451545.25, 90.0, -77.0, 0.0, &count, slots.data(), 16), 1U);
     ASSERT_EQ(celestial_last_error_kind(), CELESTIAL_ERROR_NONE);
     EXPECT_EQ(slots.front().refraction_code, code);
     EXPECT_DOUBLE_EQ(slots.front().requested_level_deg, 10.0);
@@ -168,7 +169,7 @@ TEST(AltitudeCAbi, WindowStreamsPreserveConditionOrderAndChronologicalCompanions
   auto slots = sentinels();
   uint32_t count = 99;
   const uint32_t written = celestial_observing_windows(
-    inputs.data(), 2, 0.0, -77.0, 0.0, 2451545.0, 2451546.0, &count, slots.data(), 16
+    inputs.data(), 2, 2451545.0, 2451546.0, 0.0, -77.0, 0.0, &count, slots.data(), 16
   );
   ASSERT_EQ(celestial_last_error_kind(), CELESTIAL_ERROR_NONE);
   ASSERT_EQ(written, 8U);
@@ -196,18 +197,18 @@ TEST(AltitudeCAbi, WindowStreamsPreserveConditionOrderAndChronologicalCompanions
 TEST(AltitudeCAbi, EmptyConjunctionAndTransitUseTheirDistinctRecordShapes) {
   auto slots = sentinels();
   uint32_t count = 99;
-  ASSERT_EQ(celestial_observing_windows(nullptr, 0, 90.0, 0.0, 0.0, 13689325.25, 13689325.5, &count, slots.data(), 16), 1U);
+  ASSERT_EQ(celestial_observing_windows(nullptr, 0, 13689325.25, 13689325.5, 90.0, 0.0, 0.0, &count, slots.data(), 16), 1U);
   EXPECT_EQ(count, 1U);
   EXPECT_EQ(slots.front().tag, CELESTIAL_ALTITUDE_RECORD_WINDOW);
   EXPECT_DOUBLE_EQ(slots.front().jde_tt, 13689325.25);
   EXPECT_DOUBLE_EQ(slots.front().end_jde_tt, 13689325.5);
   EXPECT_TRUE(zero_unused(slots.front()));
-  ASSERT_EQ(celestial_upper_transits(CELESTIAL_TARGET_MARS, 0.0, -77.0, 0.0, 2451545.0, 2451546.0, &count, slots.data(), 16), 1U);
+  ASSERT_EQ(celestial_upper_transits(CELESTIAL_TARGET_MARS, 2451545.0, 2451546.0, 0.0, -77.0, 0.0, &count, slots.data(), 16), 1U);
   EXPECT_EQ(count, 1U);
   EXPECT_EQ(slots.front().tag, CELESTIAL_ALTITUDE_RECORD_UPPER_TRANSIT);
   EXPECT_EQ(slots.front().target_code, CELESTIAL_TARGET_MARS);
-  EXPECT_EQ(slots.front().position_source_code, CELESTIAL_POSITION_SOURCE_PLANET_VSOP87D);
-  EXPECT_EQ(slots.front().delta_t_model_code, CELESTIAL_DELTA_T_MODEL_ALGO5);
+  EXPECT_EQ(slots.front().source_code, CELESTIAL_POSITION_SOURCE_PLANET_VSOP87D);
+  EXPECT_EQ(slots.front().delta_t_identity_code, CELESTIAL_DELTA_T_MODEL_ALGO5);
   EXPECT_TRUE(zero_unused(slots.front()));
 }
 
@@ -221,6 +222,7 @@ TEST(AltitudeCAbi, PointerFailuresZeroTheCountAndLeaveSlotsUntouched) {
   EXPECT_EQ(count, 0U);
   EXPECT_EQ(events(&input, nullptr, slots.data(), 16), 0U);
   EXPECT_EQ(celestial_last_error_kind(), CELESTIAL_ERROR_INVALID_INPUT);
+  EXPECT_NE(std::string_view { celestial_last_error() }.find("record_count"), std::string_view::npos);
   count = 99;
   EXPECT_EQ(events(&input, &count, nullptr, 1), 0U);
   EXPECT_EQ(celestial_last_error_kind(), CELESTIAL_ERROR_INVALID_INPUT);
@@ -263,7 +265,7 @@ TEST(AltitudeCAbi, LateUnresolvedConditionFailsTheWholeWindowQuery) {
   auto slots = sentinels();
   const auto before = slots;
   uint32_t count = 99;
-  EXPECT_EQ(celestial_observing_windows(inputs.data(), 2, 30.0, -77.0, 0.0, 2451545.0, 2451545.25, &count, slots.data(), 16), 0U);
+  EXPECT_EQ(celestial_observing_windows(inputs.data(), 2, 2451545.0, 2451545.25, 30.0, -77.0, 0.0, &count, slots.data(), 16), 0U);
   EXPECT_EQ(celestial_last_error_kind(), CELESTIAL_ERROR_COMPUTATION);
   EXPECT_EQ(count, 0U);
   EXPECT_TRUE(same_bytes(slots, before));
@@ -287,7 +289,7 @@ TEST(AltitudeCAbi, UnsupportedWeatherIsInvalidAndLeavesOutputUntouched) {
 TEST(AltitudeCAbi, ExclusiveCalendarEndSucceedsWithTheSameCountFillProtocol) {
   auto slots = sentinels();
   uint32_t count = 99;
-  const auto written = celestial_upper_transits(CELESTIAL_TARGET_SUN, 0.0, 0.0, 0.0, 13689325.25, 13689325.5, &count, slots.data(), 16);
+  const auto written = celestial_upper_transits(CELESTIAL_TARGET_SUN, 13689325.25, 13689325.5, 0.0, 0.0, 0.0, &count, slots.data(), 16);
   EXPECT_EQ(celestial_last_error_kind(), CELESTIAL_ERROR_NONE);
   EXPECT_EQ(written, count);
   for (uint32_t index = 0; index < written; ++index) {
@@ -303,13 +305,13 @@ TEST(AltitudeCAbi, OnlySelectedPhysicalProvidersRestrictAdmission) {
   for (const uint32_t target : { CELESTIAL_TARGET_SUN, CELESTIAL_TARGET_MOON, CELESTIAL_TARGET_MARS,
                                CELESTIAL_TARGET_JUPITER, CELESTIAL_TARGET_SATURN }) {
     input.target_code = target;
-    ASSERT_EQ(celestial_altitude_events(&input, 90.0, -77.0, 0.0, 2488070.125, 2488070.25, &count, slots.data(), 16), 1U);
+    ASSERT_EQ(celestial_altitude_events(&input, 2488070.125, 2488070.25, 90.0, -77.0, 0.0, &count, slots.data(), 16), 1U);
     ASSERT_EQ(celestial_last_error_kind(), CELESTIAL_ERROR_NONE);
     EXPECT_EQ(slots.front().target_code, target);
   }
   input.target_code = CELESTIAL_TARGET_PLUTO;
   const auto before = slots;
-  EXPECT_EQ(celestial_altitude_events(&input, 90.0, -77.0, 0.0, 2488070.125, 2488070.25, &count, slots.data(), 16), 0U);
+  EXPECT_EQ(celestial_altitude_events(&input, 2488070.125, 2488070.25, 90.0, -77.0, 0.0, &count, slots.data(), 16), 0U);
   EXPECT_EQ(celestial_last_error_kind(), CELESTIAL_ERROR_INVALID_INPUT);
   EXPECT_EQ(count, 0U);
   EXPECT_TRUE(same_bytes(slots, before));
@@ -320,7 +322,7 @@ TEST(AltitudeCAbi, WorkExhaustionIsNumericalAndCannotPublishPartialMetadata) {
   auto slots = sentinels();
   const auto before = slots;
   uint32_t count = 99;
-  EXPECT_EQ(celestial_observing_windows(inputs.data(), 2048, 90.0, -77.0, 0.0, 2451545.0, 2451545.25, &count, slots.data(), 16), 0U);
+  EXPECT_EQ(celestial_observing_windows(inputs.data(), 2048, 2451545.0, 2451545.25, 90.0, -77.0, 0.0, &count, slots.data(), 16), 0U);
   EXPECT_EQ(celestial_last_error_kind(), CELESTIAL_ERROR_COMPUTATION);
   EXPECT_EQ(count, 0U);
   EXPECT_TRUE(same_bytes(slots, before));

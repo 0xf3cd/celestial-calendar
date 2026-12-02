@@ -8,7 +8,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""Owned scalar disk sizes, with adopted radius and actual provider/observer distance."""
+"""Immutable disk sizes, with adopted radius and actual geocentric or observer distance."""
 
 from dataclasses import dataclass
 from enum import StrEnum

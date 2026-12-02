@@ -67,6 +67,8 @@ A hard domain is an input contract. Fitted residuals and test tolerances are not
 absence of a model-specific bound does not promise useful accuracy at arbitrary years.
 
 Selectable operations follow `delta_t::DEFAULT_MODEL`. Convenience UTC/UT1/TT conversions and Jieqi TT-to-UT1
-conversion retain fixed Algo5 even if that selectable default changes. Operation-specific civil and derived-TT
-limits still apply; see [Time scales](DESIGN.md#time-scales), [UTC conversions](UTC_CONVERSIONS.md) and
+conversion retain fixed Algo5 even if that selectable default changes. Topocentric positions and apparent
+diameters select ΔT; daily rise/set reports the default model identity, while interval altitude events fix ALGO5.
+Operation-specific civil and derived-TT limits still apply; see
+[Time scales](DESIGN.md#time-scales), [UTC conversions](UTC_CONVERSIONS.md) and
 [Validation](VALIDATION.md).

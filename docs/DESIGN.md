@@ -124,6 +124,8 @@ offset, and derived UT1 is modelled, not observed DUT1.
 |---|---|
 | Positions and rates (`sun`, `moon`, `planet`, `ephemeris`, `lunar_node`) | take JDE(TT) |
 | Interval longitude events and stations (`ephemeris_events`) | take JDE(TT) endpoints; return JDE(TT) |
+| Interval altitude events, upper transits and observing windows | take JDE(TT) endpoints; return JDE(TT) |
+| Topocentric positions and apparent diameters | take explicit civil UTC (from 1972-01-01) or UT1; return resolved JD(UT1) and JDE(TT) |
 | Searches by year: `jieqi_jde`, `moon_phase` moments, planetary events | bound the year by `[Jan 1, next Jan 1)` in UTC, UT1 before 1972; return JDE(TT) |
 | `jieqi_ut1_moment`, C `celestial_query_jieqi_moment` and the package Jieqi moments | the same Jieqi converted to UT1 through fixed Algo5, not UTC, even if a selectable-model default changes |
 | Lunar Algo2 | assigns date labels by rendering TT moments through the library's UTC, then a fixed +8 h offset |
@@ -142,6 +144,8 @@ with a UTC-input Jieqi example, are in [UTC conversions](UTC_CONVERSIONS.md).
 [Delta T models](ALGORITHMS.md#delta-t-models); the definitions are in `src/astro/delta_t.hpp`.
 
 Selectable ΔT operations follow `delta_t::DEFAULT_MODEL`; fixed-Algo5 convenience conversions stay fixed.
+Topocentric positions and apparent diameters select ΔT; daily rise/set reports the default model identity,
+while interval altitude events fix ALGO5.
 House nutation follows `house::DEFAULT_NUTATION_MODEL`. Nutation/true-obliquity primitives and omitted sidereal
 model arguments retain fixed IAU 1980; positions, equatorial projection, solar time and rise/set also retain that
 fixed convention. A chart's returned house-nutation key does not claim its body corrections follow the house default.

@@ -1,6 +1,6 @@
 # Interval altitude events and observing windows
 
-Use these queries to find centre-altitude crossings in a half-open TT interval,
+Use these queries to find topocentric centre-altitude crossings in a half-open TT interval,
 upper meridian passages, or the times when several altitude conditions hold together.
 They support the Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune and Pluto.
 Mathematical lunar nodes are not physical targets.
@@ -13,7 +13,6 @@ result, including an empty one, does not guarantee that every event was found.
 
 This example asks when Mars is above 20° and the Sun is below −18°. The site uses WGS84
 latitude and east-positive longitude in degrees, with ellipsoidal height in metres.
-Each Python or JavaScript block on this page is a standalone program.
 
 ```python
 from celestial_calendar import (
@@ -29,20 +28,21 @@ conditions = (
   AltitudeCondition(Target.MARS, GeometricLevel(20.0), AltitudeSense.ABOVE),
   AltitudeCondition(Target.SUN, GeometricLevel(-18.0), AltitudeSense.BELOW),
 )
-result = observing_windows(Observer(0.0, 95.0, 0.0), conditions, 2451545.0, 2451545.25)
+result = observing_windows(conditions, 2451545.0, 2451545.25, Observer(0.0, 95.0, 0.0))
 assert len(result.conditions) == 2
 for window in result.windows:
   print(window.start_jde_tt, window.end_jde_tt)
 ```
 
-`altitude_events(observer, condition, start_jde_tt, end_jde_tt)` takes one condition and
-returns its state in `result.condition` and its events in `result.events`. Read the initial
-truth as `result.condition.initially_satisfied`. `upper_transits(observer, target, start_jde_tt, end_jde_tt)`
+`altitude_events(condition, start_jde_tt, end_jde_tt, observer)` takes one condition and
+returns its state in `result.condition` and its events in `result.events`.
+`result.condition.initially_satisfied` says whether the condition holds at the start.
+`upper_transits(target, start_jde_tt, end_jde_tt, observer)`
 takes a physical target without a level or weather and returns a tuple of `UpperTransit` values.
-`observing_windows` is the only query that accepts a condition collection. Read its ordered
-states, companion events and intersected spans through `result.conditions`, `result.events`
-and `result.windows`, respectively, even when the intersection is empty. Values are frozen
-dataclasses and tuples.
+`observing_windows` accepts a condition collection. Its `result.conditions` gives each
+condition's state in input order, `result.events` lists their detected crossings, and
+`result.windows` gives intervals when all conditions hold. States and events are returned
+even when there are no windows. Values are frozen dataclasses and tuples.
 
 For an apparent threshold, replace `GeometricLevel(20.0)` with
 `RefractedLevel(20.0, RefractionParams(RefractionModel.BENNETT))`, importing those types
@@ -56,16 +56,16 @@ import { init, observer } from "@0xf3cd/celestial";
 
 await init();
 const site = { latitudeDeg: 0, longitudeDeg: 95, elevationM: 0 };
-const result = observer.observingWindows(site, [
+const result = observer.observingWindows([
   { target: "mars", level: { kind: "geometric", altitudeDeg: 20 }, sense: "above" },
   { target: "sun", level: { kind: "geometric", altitudeDeg: -18 }, sense: "below" },
-], 2451545, 2451545.25);
+], 2451545, 2451545.25, site);
 if (result.conditions.length !== 2) throw new Error("missing condition state");
 for (const window of result.windows) console.log(window.startJdeTt, window.endJdeTt);
 ```
 
-`observer.altitudeEvents(site, condition, startJdeTt, endJdeTt)` and
-`observer.upperTransits(site, target, startJdeTt, endJdeTt)` have the corresponding single-query
+`observer.altitudeEvents(condition, startJdeTt, endJdeTt, site)` and
+`observer.upperTransits(target, startJdeTt, endJdeTt, site)` have the corresponding single-query
 shapes. TypeScript uses `GeometricLevel | RefractedLevel` and readonly result collections.
 For refraction, use a level such as
 `{ kind: "refracted", altitudeDeg: 20, refraction: { model: "bennett" } }`.
@@ -113,8 +113,8 @@ auto main() -> int {
 
 The other functions are `altitude_events(site, condition, start_jde_tt, end_jde_tt)` and
 `upper_transits(site, target, start_jde_tt, end_jde_tt)`. `AltitudeLevel` is a variant of
-`GeometricLevel` and `RefractedLevel`; geometric input has no unused weather. Conditions and
-transits retain their position source and fixed Delta T model. The [daily rise/set bindings](RISE_SET.md)
+`GeometricLevel` and `RefractedLevel`; a geometric level takes no weather fields. Condition states and
+transits identify the position model and fixed Delta T model. The [daily rise/set bindings](RISE_SET.md)
 return representative-event summaries rather than interval lists.
 
 ## Time, levels and result meaning
@@ -123,24 +123,25 @@ return representative-event summaries rather than interval lists.
   the query. The computation uses fixed ALGO5 TT-to-UT1 conversion and IAU 1980 nutation.
   See [civil-clock display](#sunrise-twilight-and-civil-clock-display) to convert returned times.
 - Intervals are `[start,end)`: start events are included, end events excluded. `initially_satisfied`
-  (JavaScript `initiallySatisfied`) already includes start-event replay; do not apply those events twice.
+  (JavaScript `initiallySatisfied`) already reflects any crossing exactly at start; do not apply those events twice.
 - Events are chronological, with condition index breaking equal-time ties. The direction is
   increasing/decreasing **altitude**, irrespective of the condition's above/below sense.
   Altitude queries return crossings only, never `TANGENT`.
 - Windows are maximal positive-duration spans reconstructed from the initial side and detected
-  crossings. They are not strict point sets with holes at isolated equalities. Equal-time events
-  apply atomically; irrelevant crossings do not fragment a window. Missed events can change the
+  crossings. An isolated equality does not split a window. Crossings at the same time are applied
+  together; a crossing that leaves the combined condition unchanged does not split a window. Missed events can change the
   reconstructed windows. An empty conjunction returns the whole requested interval.
 - Event `condition_index`/`conditionIndex` selects its state in `result.conditions` (or
   `result.condition` for a single altitude query). Transit records carry their own target,
-  source and clock.
-- Thresholds refer to body centres, with no solar/lunar limb or geocentric-parallax offset.
-  Geometric levels must be strictly inside `(−90°,90°)`. Refraction resolves an attainable apparent
-  threshold with the selected model.
+  position source and Delta T model.
+- Thresholds refer to topocentric body centres: parallax is already included in the coordinates,
+  with no solar/lunar limb correction or additional geocentric-parallax offset.
+  Geometric levels must be strictly inside `(−90°,90°)`. For an apparent threshold, the selected
+  refraction model converts it to a geometric level.
   Supported weather is `[−90,60]°C` and `[300,1100] hPa`; values outside these ranges are invalid input.
 - At an exact geographic pole, upper passage uses the meridian defined by the supplied longitude.
 
-Bennett accepts apparent inputs from 0° to 90°, subject to a resolved geometric upper endpoint.
+Bennett accepts apparent inputs from 0° to 90° when subtracting its refraction gives a geometric level below 90°.
 Saemundsson accepts apparent inputs from 0° through the apparent altitude at 90° geometric,
 computed using the selected weather. Unattainable thresholds are invalid input.
 Keep twilight thresholds such as −6° geometric rather than passing them to either refraction model.
@@ -180,7 +181,7 @@ from celestial_calendar import (
 start = utc_to_jde(CivilDateTime(2026, 11, 7, 0.0))
 end = utc_to_jde(CivilDateTime(2026, 11, 8, 0.0))
 condition = AltitudeCondition(Target.SUN, GeometricLevel(-6.0), AltitudeSense.ABOVE)
-result = altitude_events(Observer(30.0, -77.0, 0.0), condition, start, end)
+result = altitude_events(condition, start, end, Observer(30.0, -77.0, 0.0))
 assert len(result.events) == 2
 for event in result.events:
   utc = jde_to_utc(event.jde_tt)
@@ -193,26 +194,24 @@ each to UTC before calling `utc_to_jde`. Daylight-saving changes and leap second
 day need not span exactly one TT day. The fixed-offset conversion above changes only the display;
 the search and returned event times remain TT. See [UTC conversion rules](UTC_CONVERSIONS.md).
 
-## Admission and bounded work
+## Supported times and bounded work
 
-The calendar admits `[1867522.5,13689325.5)` in JDE(TT); an interval may end at the exclusive
-upper bound. Only selected physical providers constrain it. In particular, Pluto requires
-`[2409543.5,2488069.5)`, but selecting the Sun, Moon or a VSOP87 planet does not inherit Pluto's
-window or a chart/longitude-rate domain. Samples stay inside the selected provider/calendar
-domain, including queries that end at an exclusive upper bound. Admission does not establish
-physical accuracy at distant epochs or guarantee successful computation.
+The calendar accepts `[1867522.5,13689325.5)` in JDE(TT), from 401-01-01 through
+32768-01-01; an interval may end at the exclusive upper bound. The selected position models
+can narrow this range. Pluto requires `[2409543.5,2488069.5)`, from 1885-01-02 through
+2100-01-01, with the end excluded. Selecting other bodies does not inherit Pluto's domain.
+The chart's joint window does not apply. Samples stay inside the selected model and calendar
+domains even when the query ends at an exclusive upper bound. These input ranges do not
+establish accuracy at distant epochs or guarantee successful computation.
 
-The search uses a J2000-anchored grid spaced `2^-7` TT day (11.25 minutes), refines detected
-extrema, then bisects side changes. Fixed neighbouring samples keep the root brackets independent
-of query endpoints.
-The dimensionless altitude residual is `up - sin(h0) * q`, where `h0` is the resolved geometric
-threshold, and `up` and `q` are the vertical component and length of the observer-to-body vector,
-both divided by geocentric distance. A positive residual means above; zero belongs to the below side.
-Each reported crossing is the final bracket's right endpoint, sampled on the new side.
-The operational state changes at that reported time.
+Samples are `2^-7` TT day (11.25 minutes) apart. Short events can fall between them.
+Detected crossings are refined, with neighbouring samples fixed independently of query
+endpoints. At exact equality, the condition counts as below the threshold. A reported crossing
+is the final bracket's right endpoint, sampled on the new side; the returned state changes there.
+The grid and residual formulas are documented in [`altitude_events.hpp`](../src/astro/altitude_events.hpp).
 
-Each query shares these fixed work limits across conditions, clock pieces, inverse levels
-and event searches:
+Each query shares these fixed work limits across all conditions, time conversions,
+refraction inversions and event searches:
 
 | Limit | Value |
 |---|---:|
@@ -232,10 +231,10 @@ before native execution.
 
 ## Failures and error types
 
-A detected extremum with dimensionless residual magnitude at most `2^-24` fails as an unresolved
-near contact. This is an empirical ambiguity threshold, not an error bound or a guarantee that
-every contact is detected. The search treats ALGO5 value discontinuities as separate branches;
-if the sampled sides differ across a jump, the query fails rather than reporting a crossing there.
+A detected extremum too close to the threshold fails as an unresolved near contact.
+The implementation uses an empirical dimensionless residual limit of `2^-24`, not a physical
+error bound. At an ALGO5 value discontinuity, if the sampled sides differ across the jump,
+the query fails rather than reporting a crossing there.
 
 Detected numerical ambiguity, failed refinement or exhausted work fails the **whole query**,
 including any window intersection. A known false condition does not permit skipping a failing
@@ -248,7 +247,8 @@ throws `std::runtime_error` in C++ and `CelestialError` in the bindings. Binding
 failures have `recorded=false`; native-reported failures have `recorded=true`. Error-kind identity
 remains authoritative even if no message could be allocated.
 If several aspects of a query are invalid or fail numerically, the first detected failure
-determines the kind; a work-budget failure can precede an inverse-level input check.
+determines the kind. Apparent-level range, model and weather checks precede sample planning;
+a work-budget failure can still precede a rejection that requires evaluating the inverse refraction.
 
 ## C count/fill stream
 
@@ -267,7 +267,7 @@ publication.
 Invalid inputs set `CELESTIAL_ERROR_INVALID_INPUT`; unresolved work sets
 `CELESTIAL_ERROR_COMPUTATION`; allocation failure sets `CELESTIAL_ERROR_RESOURCE`.
 Each failure leaves total zero and slots untouched. Read
-`celestial_last_error_kind()` to distinguish an empty successful transit census from failure.
+`celestial_last_error_kind()` to distinguish an empty successful transit result from failure.
 
 ```c
 #include <assert.h>
@@ -283,12 +283,12 @@ int main(void) {
       .refraction_code = CELESTIAL_REFRACTION_NONE, .level_deg = -18.0 },
   };
   uint32_t total = 0;
-  celestial_observing_windows(conditions, 2, 0.0, 95.0, 0.0, 2451545.0, 2451545.25, &total, NULL, 0);
+  celestial_observing_windows(conditions, 2, 2451545.0, 2451545.25, 0.0, 95.0, 0.0, &total, NULL, 0);
   if (celestial_last_error_kind() != CELESTIAL_ERROR_NONE) return 1;
   CelestialAltitudeRecord *slots = calloc(total, sizeof(*slots));
   if (total > 0 && slots == NULL) return 1;
   const uint32_t written = celestial_observing_windows(
-    conditions, 2, 0.0, 95.0, 0.0, 2451545.0, 2451545.25, &total, slots, total
+    conditions, 2, 2451545.0, 2451545.25, 0.0, 95.0, 0.0, &total, slots, total
   );
   if (celestial_last_error_kind() != CELESTIAL_ERROR_NONE) {
     free(slots);

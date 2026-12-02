@@ -40,7 +40,7 @@ int main(void) {
   if (!sun.valid) {
     return failure();
   }
-  printf("Sun polar topology: %u\n", sun.polar_code);
+  printf("Sun polar code: %u\n", sun.polar_code);
   if (display("sunrise", sun.present_fields, CELESTIAL_PRESENT_RISE, sun.rise_jde_tt)
       || display("solar transit", sun.present_fields, CELESTIAL_PRESENT_TRANSIT, sun.transit_jde_tt)
       || display("sunset", sun.present_fields, CELESTIAL_PRESENT_SET, sun.set_jde_tt)) {

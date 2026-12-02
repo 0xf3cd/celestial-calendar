@@ -51,19 +51,21 @@ Each JavaScript block below is a standalone ES module for `example.mjs` in your 
 For selected geocentric positions without a full chart, use
 [`position.ecliptic` and `position.equatorial`](#independent-positions).
 For longitude crossings, stations and directed two-body differences, use
-[`events`](../../docs/EPHEMERIS_EVENTS.md#javascript).
+[`events`](https://github.com/0xf3cd/celestial-calendar/blob/main/docs/EPHEMERIS_EVENTS.md#javascript).
 
 For interval altitude events, upper transits and intersections such as
-“Mars above 20° while the Sun is below −18°”, see [altitude events and observing windows](../../docs/ALTITUDE_EVENTS.md).
+“Mars above 20° while the Sun is below −18°”, see [altitude events and observing windows](https://github.com/0xf3cd/celestial-calendar/blob/main/docs/ALTITUDE_EVENTS.md).
 The queries take explicit JDE(TT) intervals. Sampled searches can miss events without reporting an error.
 
 For daily Sun, Moon and planet summaries, use `riseSet.solar`, `riseSet.lunar`
-and `riseSet.planet`. The [rise/set guide](../../docs/RISE_SET.md) explains their
+and `riseSet.planet`. The [rise/set guide](https://github.com/0xf3cd/celestial-calendar/blob/main/docs/RISE_SET.md) explains their
 UT1-date selection, missing events, and conversion from TT to clock times.
 
 For full scalar disk sizes in arcseconds, use `diameter.query` with an optional
-WGS84 observer. See [apparent diameters](../../docs/APPARENT_DIAMETERS.md) for radius
-conventions, supported targets and browser scaling.
+WGS84 observer. `radiusDefinitionCode` is 1 for IAU 2015 solar nominal, 2 for JPL SSD
+satellite mean, or 3 for JPL SSD planet equatorial radius. See
+[apparent diameters](https://github.com/0xf3cd/celestial-calendar/blob/main/docs/APPARENT_DIAMETERS.md)
+for radius conventions, supported targets and browser scaling.
 
 ### Local sky from a WGS84 observer
 
@@ -115,13 +117,13 @@ fixed IAU 1980 nutation and true obliquity.
 - 1: Sun / VSOP87D
 - 2: Moon / truncated ELP2000-82B
 - 3: planets / VSOP87D
-- 4: Pluto / Pluto95
+- 4: Pluto / Meeus Chapter 37, Table 37.A series
 - 5: mean nodes
 - 6: Meeus five-term true nodes
 
 These codes identify providers, not an accuracy bound. See the
-[C query contracts](../../docs/API.md#c-independent-position-and-house-queries)
-and [model descriptions](../python/README.md#capabilities).
+[C query contracts](https://github.com/0xf3cd/celestial-calendar/blob/main/docs/API.md#c-independent-position-and-house-queries)
+and [model descriptions](https://github.com/0xf3cd/celestial-calendar/blob/main/bindings/python/README.md#capabilities).
 
 <a id="chart-snapshot"></a>
 ### Chart Snapshot at a Fixed Instant

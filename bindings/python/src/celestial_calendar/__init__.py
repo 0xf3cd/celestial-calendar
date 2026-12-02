@@ -81,7 +81,7 @@ from .diameter import RadiusDefinition as RadiusDefinition
 from .rise_set import SolarRiseSet as SolarRiseSet
 from .rise_set import LunarRiseSet as LunarRiseSet
 from .rise_set import PlanetRiseSet as PlanetRiseSet
-from .rise_set import PolarTopology as PolarTopology
+from .rise_set import Polar as Polar
 
 _LUNAR_STANDARD_ATMOSPHERE = RefractionParams(RefractionModel.BENNETT)
 
@@ -762,14 +762,14 @@ def _altitude_records(export: str, prefix: tuple, observer: Observer, start: flo
   )
   start, end = _finite(start, "start_jde_tt"), _finite(end, "end_jde_tt")
   try:
-    records = _protocol.count_fill(export, (*prefix, *site, start, end), _abi.CelestialAltitudeRecord, operation)
+    records = _protocol.count_fill(export, (*prefix, start, end, *site), _abi.CelestialAltitudeRecord, operation)
     return _protocol.decode(operation, decoder, records, *decoder_args, start, end)
   except (MemoryError, OverflowError) as error:
     raise CelestialError(operation, "cannot allocate altitude result storage", recorded=False) from error
 
 
 def altitude_events(
-  observer: Observer, condition: AltitudeCondition, start_jde_tt: float, end_jde_tt: float
+  condition: AltitudeCondition, start_jde_tt: float, end_jde_tt: float, observer: Observer
 ) -> AltitudeEvents:
   """Return detected centre-altitude crossings and initial state over [start,end) in JDE(TT).
 
@@ -792,7 +792,7 @@ def altitude_events(
 
 
 def upper_transits(
-  observer: Observer, target: Target, start_jde_tt: float, end_jde_tt: float
+  target: Target, start_jde_tt: float, end_jde_tt: float, observer: Observer
 ) -> tuple[UpperTransit, ...]:
   """Return detected upper meridian passages in [start,end) JDE(TT), or an empty tuple.
 
@@ -812,9 +812,9 @@ def upper_transits(
 
 
 def observing_windows(
-  observer: Observer, conditions: _Iterable[AltitudeCondition], start_jde_tt: float, end_jde_tt: float
+  conditions: _Iterable[AltitudeCondition], start_jde_tt: float, end_jde_tt: float, observer: Observer
 ) -> ObservingWindows:
-  """Intersect centre-altitude conditions, retaining their states and companion events.
+  """Intersect centre-altitude conditions, retaining their states and detected crossings.
 
   Windows are maximal positive-duration spans in [start,end) JDE(TT), not strict point
   sets at isolated equalities. They are reconstructed from detected crossings, so the sampling
@@ -1155,7 +1155,7 @@ def planet_rise_set(
   The airless topocentric centre includes parallax; standard refraction is in h0.
   All internal samples must fit the provider's TT domain, including samples
   outside the day. Query capability_text(CapabilityOperation.EQUATORIAL, target)
-  for that domain. Missing transit is independent of polar topology.
+  for that domain. A missing transit alone does not indicate polar day or night.
   """
   checked_target = _enum(target, Target, "target")
   if not _is_planet(checked_target):
@@ -1173,7 +1173,7 @@ __all__ = [
   "SolarRiseSet",
   "LunarRiseSet",
   "PlanetRiseSet",
-  "PolarTopology",
+  "Polar",
   "solar_rise_set",
   "lunar_rise_set",
   "planet_rise_set",

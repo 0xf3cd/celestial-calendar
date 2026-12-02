@@ -58,7 +58,7 @@ def main() -> None:
       "  CapabilityOperation, CapabilityRecord, capabilities,\n"
       "  Observer, RefractionParams, RefractionModel, TopocentricPosition, topocentric_position,\n"
       "  ApparentDiameter, DiameterCentre, RadiusDefinition, apparent_diameter,\n"
-      "  SolarRiseSet, LunarRiseSet, PlanetRiseSet, PolarTopology, solar_rise_set, lunar_rise_set, planet_rise_set,\n"
+      "  SolarRiseSet, LunarRiseSet, PlanetRiseSet, Polar, solar_rise_set, lunar_rise_set, planet_rise_set,\n"
       "  AltitudeCondition, AltitudeSense, GeometricLevel, RefractedLevel, AltitudeEvents, AltitudeEvent,\n"
       "  ObservingWindows, UpperTransit, altitude_events, observing_windows, upper_transits,\n"
       ")\n"
@@ -106,14 +106,14 @@ def main() -> None:
       "assert_type(planet_rise_set(Target.MARS, daily, site), PlanetRiseSet)\n"
       "assert_type(solar_rise_set(daily, GeoLocation(40, 0)).transit_jde_tt, float)\n"
       "assert_type(lunar_rise_set(daily, GeoLocation(40, 0)).transit_jde_tt, float | None)\n"
-      "assert_type(planet_rise_set(Target.MARS, daily, site).polar, PolarTopology)\n"
+      "assert_type(planet_rise_set(Target.MARS, daily, site).polar, Polar)\n"
       "condition = AltitudeCondition(Target.SUN, GeometricLevel(0), AltitudeSense.ABOVE)\n"
-      "altitudes = altitude_events(site, condition, 2451545.0, 2451546.0)\n"
+      "altitudes = altitude_events(condition, 2451545.0, 2451546.0, site)\n"
       "assert_type(altitudes, AltitudeEvents)\n"
       "assert_type(altitudes.events, tuple[AltitudeEvent, ...])\n"
       "assert_type(altitudes.condition.initially_satisfied, bool)\n"
-      "assert_type(observing_windows(site, (condition,), 2451545.0, 2451546.0), ObservingWindows)\n"
-      "assert_type(upper_transits(site, Target.SUN, 2451545.0, 2451546.0), tuple[UpperTransit, ...])\n"
+      "assert_type(observing_windows((condition,), 2451545.0, 2451546.0, site), ObservingWindows)\n"
+      "assert_type(upper_transits(Target.SUN, 2451545.0, 2451546.0, site), tuple[UpperTransit, ...])\n"
       "refracted = RefractedLevel(10, RefractionParams(RefractionModel.BENNETT))\n"
       "location: GeoLocation = ChartGeoLocation(51.5, 0.0)\n"
       "chart: ChartSnapshot = chart_snapshot(civil, CivilScale.UTC, location, HouseSystem.PLACIDUS)\n"
@@ -184,11 +184,11 @@ def main() -> None:
       "apparent_diameter(Target.MOON, civil, CivilScale.UTC, location)\n"
       "condition = AltitudeCondition(Target.SUN, GeometricLevel(0), AltitudeSense.ABOVE)\n"
       "site = Observer(0, -77, 0)\n"
-      "altitude_events(site, (condition,), 2451545.0, 2451546.0)\n"
-      "upper_transits(site, condition, 2451545.0, 2451546.0)\n"
+      "altitude_events((condition,), 2451545.0, 2451546.0, site)\n"
+      "upper_transits(condition, 2451545.0, 2451546.0, site)\n"
       "RefractedLevel(10, 'bennett')\n"
       "GeometricLevel(0, RefractionParams(RefractionModel.BENNETT))\n"
-      "altitude_events(site, condition, 2451545.0, 2451546.0).condition.initially_satisfied = False\n"
+      "altitude_events(condition, 2451545.0, 2451546.0, site).condition.initially_satisfied = False\n"
       "chart = chart_snapshot(civil, CivilScale.UTC, location, HouseSystem.PLACIDUS)\n"
       "bad_chart: str = chart\n"
       "chart_snapshot(datetime(2026, 1, 1), CivilScale.UTC, location, HouseSystem.EQUAL)\n"
@@ -239,8 +239,8 @@ def main() -> None:
       'Property "diameter_arcsec" defined in "ApparentDiameter" is read-only',
       'Argument 1 to "apparent_diameter" has incompatible type "str"',
       'Argument 4 to "apparent_diameter" has incompatible type "GeoLocation"',
-      'Argument 2 to "altitude_events" has incompatible type "tuple[AltitudeCondition]"',
-      'Argument 2 to "upper_transits" has incompatible type "AltitudeCondition"',
+      'Argument 1 to "altitude_events" has incompatible type "tuple[AltitudeCondition]"',
+      'Argument 1 to "upper_transits" has incompatible type "AltitudeCondition"',
       'Argument 2 to "RefractedLevel" has incompatible type "str"',
       'Too many arguments for "GeometricLevel"',
       'Property "initially_satisfied" defined in "AltitudeConditionState" is read-only',

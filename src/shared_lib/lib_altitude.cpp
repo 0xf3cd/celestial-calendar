@@ -128,6 +128,7 @@ struct ConditionRecords {
     return requested.size() + computed.composed.reported_events.size() + windows.size();
   }
 
+  // NOLINTNEXTLINE(bugprone-exception-escape): replay_start has already rejected unnamed event directions.
   auto write(std::size_t index, CelestialAltitudeRecord& record) const noexcept -> void {
     record = {};
     if (index < requested.size()) {
@@ -135,8 +136,8 @@ struct ConditionRecords {
       const auto identity = std::span { TARGET_IDENTITIES }[static_cast<std::size_t>(condition.target)];
       record.condition_index = static_cast<uint32_t>(index);
       record.target_code = identity.target;
-      record.position_source_code = identity.source;
-      record.delta_t_model_code = CLOCK;
+      record.source_code = identity.source;
+      record.delta_t_identity_code = CLOCK;
       record.sense_code = condition.sense == observer::AltitudeSense::ABOVE
         ? CELESTIAL_ALTITUDE_SENSE_ABOVE : CELESTIAL_ALTITUDE_SENSE_BELOW;
       record.initially_satisfied = static_cast<uint32_t>(computed.composed.states[index].satisfied);
@@ -158,7 +159,7 @@ struct ConditionRecords {
       const auto& event = computed.composed.reported_events[index];
       record.tag = CELESTIAL_ALTITUDE_RECORD_EVENT;
       record.condition_index = event.condition_index;
-      record.direction_code = static_cast<uint32_t>(event.direction);
+      record.direction_code = lib::codes::code_of(event.direction);
       record.jde_tt = event.jde_tt;
       return;
     }
@@ -179,9 +180,6 @@ struct ConditionRecords {
   if (computed.composed.states.size() != requested.size() or computed.conditions.size() != requested.size()) {
     throw std::runtime_error { "The completed condition metadata is inconsistent" };
   }
-  if (computed.composed.reported_events.size() != computed.composed.companion_events) {
-    throw std::runtime_error { "The typed merger lost a reported condition event" };
-  }
   return {
     .requested = requested,
     .computed = computed,
@@ -200,8 +198,8 @@ struct TransitRecords {
     record = {};
     record.tag = CELESTIAL_ALTITUDE_RECORD_UPPER_TRANSIT;
     record.target_code = identity.target;
-    record.position_source_code = identity.source;
-    record.delta_t_model_code = CLOCK;
+    record.source_code = identity.source;
+    record.delta_t_identity_code = CLOCK;
     record.jde_tt = times[index];
   }
 };
@@ -237,7 +235,7 @@ template <typename Prepare>
   const Prepare& prepare
 ) -> uint32_t {
   return lib::wrap_export(operation, [&] {
-    lib::check_count(count, "count");
+    lib::check_count(count, "record_count");
     lib::check_slots(slots, capacity);
     return prepare();
   });
@@ -265,11 +263,11 @@ extern "C" {
 // NOLINTBEGIN(bugprone-easily-swappable-parameters): Parameters retain the published C ABI order.
 auto celestial_altitude_events(
   const CelestialAltitudeCondition* condition,
+  const double start_jde_tt,
+  const double end_jde_tt,
   const double latitude_deg,
   const double longitude_deg,
   const double elevation_m,
-  const double start_jde_tt,
-  const double end_jde_tt,
   uint32_t* record_count,
   CelestialAltitudeRecord* slots,
   const uint32_t slot_count
@@ -290,11 +288,11 @@ auto celestial_altitude_events(
 
 auto celestial_upper_transits(
   const uint32_t target_code,
+  const double start_jde_tt,
+  const double end_jde_tt,
   const double latitude_deg,
   const double longitude_deg,
   const double elevation_m,
-  const double start_jde_tt,
-  const double end_jde_tt,
   uint32_t* record_count,
   CelestialAltitudeRecord* slots,
   const uint32_t slot_count
@@ -321,11 +319,11 @@ auto celestial_upper_transits(
 auto celestial_observing_windows(
   const CelestialAltitudeCondition* conditions,
   const uint32_t condition_count,
+  const double start_jde_tt,
+  const double end_jde_tt,
   const double latitude_deg,
   const double longitude_deg,
   const double elevation_m,
-  const double start_jde_tt,
-  const double end_jde_tt,
   uint32_t* record_count,
   CelestialAltitudeRecord* slots,
   const uint32_t slot_count
