@@ -144,6 +144,8 @@ def main() -> None:
     for name, text, output in (
       ("root", (REPO / "README.md").read_text(encoding="utf-8"), True),
       ("python-package", installed, False),
+      ("observer-guide", (REPO / "docs/OBSERVER.md").read_text(encoding="utf-8"), False),
+      ("diameter-guide", (REPO / "docs/APPARENT_DIAMETERS.md").read_text(encoding="utf-8"), False),
       ("altitude-guide", (REPO / "docs/ALTITUDE_EVENTS.md").read_text(encoding="utf-8"), False),
       ("rise-set-guide", (REPO / "docs/RISE_SET.md").read_text(encoding="utf-8"), False),
     ):

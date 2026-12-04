@@ -42,7 +42,6 @@ TEST(AltitudeEventWindows, EmptyConjunctionCoversTheWholeQuery) {
   EXPECT_DOUBLE_EQ(result.windows.front().start_jde_tt, 1.0);
   EXPECT_DOUBLE_EQ(result.windows.front().end_jde_tt, 2.0);
   EXPECT_TRUE(result.states.empty());
-  EXPECT_EQ(result.companion_events, result.reported_events.size());
 }
 
 TEST(AltitudeEventWindows, DetectedPrefixIsReplayedBeforeClipping) {
@@ -58,8 +57,7 @@ TEST(AltitudeEventWindows, DetectedPrefixIsReplayedBeforeClipping) {
   auto working = result.states;
   (void)reconstruct_windows(conditions, result.reported_events, { .start_jde_tt = 1.5, .end_jde_tt = 2.0 }, working);
   EXPECT_FALSE(working.front().satisfied);
-  EXPECT_EQ(result.companion_events, 1U);
-  EXPECT_EQ(result.companion_events, result.reported_events.size());
+  EXPECT_EQ(result.reported_events.size(), 1U);
 }
 
 TEST(AltitudeEventWindows, SimultaneousOppositeConditionsNeverCreateAnIntermediateWindow) {
@@ -72,7 +70,6 @@ TEST(AltitudeEventWindows, SimultaneousOppositeConditionsNeverCreateAnIntermedia
   ASSERT_EQ(result.reported_events.size(), 2U);
   EXPECT_EQ(result.reported_events.at(0).condition_index, 0U);
   EXPECT_EQ(result.reported_events.at(1).condition_index, 1U);
-  EXPECT_EQ(result.companion_events, result.reported_events.size());
 }
 
 TEST(AltitudeEventWindows, IrrelevantCrossingsDoNotFragmentAMaximalWindow) {
@@ -83,8 +80,7 @@ TEST(AltitudeEventWindows, IrrelevantCrossingsDoNotFragmentAMaximalWindow) {
   ASSERT_EQ(result.windows.size(), 1U);
   EXPECT_DOUBLE_EQ(result.windows.front().start_jde_tt, 1.0);
   EXPECT_DOUBLE_EQ(result.windows.front().end_jde_tt, 2.0);
-  EXPECT_EQ(result.companion_events, 1U);
-  EXPECT_EQ(result.companion_events, result.reported_events.size());
+  EXPECT_EQ(result.reported_events.size(), 1U);
 }
 
 TEST(AltitudeEventWindows, StartEventIsReportedAndInTheInitialStateExactlyOnce) {
@@ -97,8 +93,7 @@ TEST(AltitudeEventWindows, StartEventIsReportedAndInTheInitialStateExactlyOnce) 
   ASSERT_EQ(result.windows.size(), 1U);
   EXPECT_DOUBLE_EQ(result.windows.front().start_jde_tt, 1.25);
   EXPECT_DOUBLE_EQ(result.windows.front().end_jde_tt, 1.75);
-  EXPECT_EQ(result.companion_events, 2U);
-  EXPECT_EQ(result.companion_events, result.reported_events.size());
+  EXPECT_EQ(result.reported_events.size(), 2U);
 }
 
 TEST(AltitudeEventWindows, AnAlignedStartCrossingOverridesTheEarlierSeed) {
@@ -113,7 +108,6 @@ TEST(AltitudeEventWindows, AnAlignedStartCrossingOverridesTheEarlierSeed) {
   EXPECT_EQ(result.reported_events.front().direction, Direction::DECREASING);
   ASSERT_EQ(result.windows.size(), 1U);
   EXPECT_DOUBLE_EQ(result.windows.front().start_jde_tt, 1.75);
-  EXPECT_EQ(result.companion_events, result.reported_events.size());
 }
 
 TEST(AltitudeEventWindows, ExclusiveEndEventsAreValidatedButNotReportedOrReplayed) {
@@ -124,8 +118,7 @@ TEST(AltitudeEventWindows, ExclusiveEndEventsAreValidatedButNotReportedOrReplaye
   auto working = result.states;
   (void)reconstruct_windows(conditions, result.reported_events, { .start_jde_tt = 1.0, .end_jde_tt = 2.0 }, working);
   EXPECT_TRUE(working.front().satisfied);
-  EXPECT_EQ(result.companion_events, 0U);
-  EXPECT_EQ(result.companion_events, result.reported_events.size());
+  EXPECT_EQ(result.reported_events.size(), 0U);
 }
 
 TEST(AltitudeEventWindows, ShortPositiveWindowsAreNotMergedOrDiscarded) {

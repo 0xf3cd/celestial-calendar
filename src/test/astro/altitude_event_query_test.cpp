@@ -161,7 +161,6 @@ TEST(AltitudeEventQuery, SharedBudgetIsConsumedAcrossRepeatedQueries) {
   const auto second = compute_conditions(site(), QUARTER, requests, budget);
   EXPECT_EQ(second.composed.states.front().satisfied, first.composed.states.front().satisfied);
   EXPECT_LT(budget.evaluations_remaining, remaining);
-  EXPECT_EQ(first.composed.companion_events, first.composed.reported_events.size());
 }
 
 TEST(AltitudeEventQuery, ActualInverseChargeComesFromTheSameQueryBudget) {

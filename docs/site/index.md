@@ -10,6 +10,10 @@ Choose a language to install the library and make a first call:
 
 - [Convert UTC, UT1 and TT](../UTC_CONVERSIONS.md)
 - [Find ephemeris events](../EPHEMERIS_EVENTS.md)
+- [Query topocentric positions](../OBSERVER.md)
+- [Find daily rise, transit and set](../RISE_SET.md)
+- [Find altitude events and observing windows](../ALTITUDE_EVENTS.md)
+- [Query apparent angular diameters](../APPARENT_DIAMETERS.md)
 - [Query a chart snapshot](../examples/chart_snapshot/README.md)
 - [Use the library with an AI assistant](https://github.com/0xf3cd/celestial-calendar/blob/main/skills/using-celestial-calendar/README.md)
 

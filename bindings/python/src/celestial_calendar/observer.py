@@ -8,7 +8,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""WGS84 observer values and owned topocentric query results."""
+"""WGS84 observer values and immutable topocentric query results."""
 
 from dataclasses import dataclass
 from enum import StrEnum
@@ -41,7 +41,7 @@ class RefractionParams:
   """Explicit refraction model and atmosphere.
 
   Position/altitude queries support [-90,60]°C and [300,1100] hPa. Lunar rise/set
-  uses horizon refraction, admitting finite temperature > -273°C and positive pressure.
+  uses horizon refraction and accepts finite temperature > -273°C and positive pressure.
   """
 
   model: RefractionModel

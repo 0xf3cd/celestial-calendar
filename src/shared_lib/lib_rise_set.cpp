@@ -23,6 +23,9 @@
 
 namespace {
 
+// Daily UT1/TT conversion is fixed to ALGO5; the reported default identity must match.
+static_assert(astro::delta_t::DEFAULT_MODEL == astro::delta_t::Model::ALGO5);
+
 // NOLINTBEGIN(modernize-use-designated-initializers): C/core identity columns follow the boundary tables.
 constexpr std::array POLAR_CODES {
   lib::codes::Entry { CELESTIAL_RISE_SET_POLAR_NONE, astro::rise_set::Polar::NONE, "none" },

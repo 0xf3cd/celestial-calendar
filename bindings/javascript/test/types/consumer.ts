@@ -83,7 +83,7 @@ const lunarDaily: celestial.LunarRiseSet = celestial.riseSet.lunar(dayUt1, daily
 const planetDaily: celestial.PlanetRiseSet = celestial.riseSet.planet("mars", dayUt1, site);
 const solarTransit: number = solarDaily.transitJdeTt;
 const lunarTransit: number | null = lunarDaily.transitJdeTt;
-const polar: celestial.PolarTopology = planetDaily.polar;
+const polar: celestial.Polar = planetDaily.polar;
 void [solarTransit, lunarTransit, polar];
 // @ts-expect-error Lunar transits can be absent.
 const mandatoryLunarTransit: number = lunarDaily.transitJdeTt;
@@ -99,32 +99,36 @@ celestial.riseSet.lunar(dayUt1, site);
 lunarDaily.refraction.pressureHpa = 1000;
 void mandatoryLunarTransit;
 const condition: celestial.AltitudeCondition = { target: "sun", level: { kind: "geometric", altitudeDeg: 0 }, sense: "above" };
-const altitudeEvents: celestial.AltitudeEvents = celestial.observer.altitudeEvents(site, condition, 2451545, 2451546);
+const altitudeEvents: celestial.AltitudeEvents = celestial.observer.altitudeEvents(condition, 2451545, 2451546, site);
 const altitudeDirection: celestial.EventDirection = altitudeEvents.events[0].direction;
-const altitudeWindows: celestial.ObservingWindows = celestial.observer.observingWindows(site, [condition], 2451545, 2451546);
-const transits: readonly celestial.UpperTransit[] = celestial.observer.upperTransits(site, "mars", 2451545, 2451546);
-celestial.observer.altitudeEvents(site, { ...condition, level: {
+const altitudeWindows: celestial.ObservingWindows = celestial.observer.observingWindows([condition], 2451545, 2451546, site);
+const transits: readonly celestial.UpperTransit[] = celestial.observer.upperTransits("mars", 2451545, 2451546, site);
+celestial.observer.altitudeEvents({ ...condition, level: {
   kind: "refracted", altitudeDeg: 10, refraction: { model: "bennett" },
-} }, 2451545, 2451546);
+} }, 2451545, 2451546, site);
 void [altitudeDirection, altitudeWindows, transits];
 // @ts-expect-error A geometric level has no weather.
 const mixedLevel: celestial.GeometricLevel = { kind: "geometric", altitudeDeg: 0, refraction: { model: "bennett" } };
 // @ts-expect-error Refracted levels require weather and a model.
 const missingWeather: celestial.RefractedLevel = { kind: "refracted", altitudeDeg: 10 };
 // @ts-expect-error Single-condition queries do not accept condition arrays.
-celestial.observer.altitudeEvents(site, [condition], 2451545, 2451546);
+celestial.observer.altitudeEvents([condition], 2451545, 2451546, site);
 // @ts-expect-error Transit queries take a physical target, not a condition.
-celestial.observer.upperTransits(site, condition, 2451545, 2451546);
+celestial.observer.upperTransits(condition, 2451545, 2451546, site);
 // @ts-expect-error Window queries take condition arrays.
-celestial.observer.observingWindows(site, condition, 2451545, 2451546);
+celestial.observer.observingWindows(condition, 2451545, 2451546, site);
 // @ts-expect-error Mathematical nodes are not physical transit targets.
-celestial.observer.upperTransits(site, "meanAscending", 2451545, 2451546);
+celestial.observer.upperTransits("meanAscending", 2451545, 2451546, site);
 // @ts-expect-error Result states are immutable.
 altitudeEvents.condition.initiallySatisfied = false;
 // @ts-expect-error Companion collections are immutable.
 altitudeWindows.events.push(altitudeEvents.events[0]);
 void [mixedLevel, missingWeather];
 void [optionalAzimuth, optionalRa];
+// @ts-expect-error Observer results are immutable.
+observed.altitudeDeg = 0;
+// @ts-expect-error Observer time records are immutable.
+observed.times.jdeTt = 0;
 // @ts-expect-error Mathematical nodes have no physical topocentric distance.
 celestial.observer.position("meanAscending", civil, { scale: "utc", observer: { latitudeDeg: 0, longitudeDeg: 0, elevationM: 0 } });
 // @ts-expect-error Ellipsoidal height is explicit in metres.

@@ -65,7 +65,7 @@ namespace detail {
  * @param observer WGS84 site, including signed ellipsoidal elevation.
  * @param target Mercury through Pluto; Sun, Moon, lunar nodes and unknown targets are rejected.
  * @param h0 Geometric altitude of the topocentric centre, in [-90, 90] degrees.
- * @return The representative TT events and polar topology of @ref calculate_day.
+ * @return The representative TT events and polar day/night/neither flag of @ref calculate_day.
  * @note Fixed IAU1980 axes and the engine's default Delta T (@ref delta_t::DEFAULT_MODEL).
  *       Parallax is applied in the coordinates. Standard refraction is in the default threshold;
  *       coordinates are airless. Elevation changes the site vector, not the horizon plane.

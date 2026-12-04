@@ -39,7 +39,10 @@ class HouseSystem(_StrEnum):
 
 @_dataclass(frozen=True)
 class GeoLocation:
-  """North-positive latitude (-90, 90) and east-positive longitude [-180, 180], in degrees."""
+  """North-positive latitude [-90, 90] and east-positive longitude [-180, 180], in degrees.
+
+  Daily rise/set accepts the poles; chart and house queries require latitude strictly inside (-90, 90).
+  """
 
   latitude_deg: float
   longitude_deg: float

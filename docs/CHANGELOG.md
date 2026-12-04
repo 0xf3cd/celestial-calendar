@@ -10,8 +10,9 @@ Unreleased.
   Results include altitude, azimuth, distance and optional refraction; see the [observer guide](OBSERVER.md).
 - Planetary daily rise/transit/set calculations and C, Python and JavaScript/TypeScript daily bindings
   for the Sun, Moon and planets.
-  Distinct result types retain solar transit-centred versus lunar/planetary UT1-day semantics,
-  TT event times with explicit absence, polar topology and source/model identities; see the [daily query guide](RISE_SET.md).
+  Solar queries are transit-centred; lunar and planetary queries use a UT1 day. All event times are TT.
+  Missing events are normal results, not failures, and alone do not indicate polar day or night; read `polar`.
+  Results also identify their source and models; see the [daily query guide](RISE_SET.md).
 - Interval altitude crossings, upper transits and combined observing windows in C++, C, Python and JavaScript.
   These are sampled searches and can miss events on success; see [altitude events and observing windows](ALTITUDE_EVENTS.md).
 - Full spherical apparent angular diameters for the Sun, Moon and planets, with geocentric or topocentric
@@ -22,6 +23,8 @@ Unreleased.
   Selected positions do not evaluate a chart or inherit its joint provider window;
   the [package guide](../bindings/javascript/README.md#independent-positions) and
   [longitude-event guide](EPHEMERIS_EVENTS.md#javascript) describe the new calls.
+- Operation descriptions for `CELESTIAL_OPERATION_TOPOCENTRIC`, `CELESTIAL_OPERATION_RISE_SET` and
+  `CELESTIAL_OPERATION_APPARENT_DIAMETER` through `capability_text()`; these are not per-target `capabilities()` records.
 
 ### Changed
 
@@ -33,7 +36,7 @@ Unreleased.
 
 ### Fixed
 
-- UT1-to-JDE and apparent-solar-time calls now reject year-zero inputs, including late times on December 31
+- UT1-to-JDE and apparent-solar-time calls now reject inputs in year 0, including late times on December 31
   that previously passed despite the declared `[1, 32767]` domain. C records invalid input; Python raises
   `ValueError`, and JavaScript raises `RangeError`.
 
