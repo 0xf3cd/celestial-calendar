@@ -269,10 +269,21 @@ def test_calibration_replay_absolute_component_limits(monkeypatch, tmp_path, ind
       replay.replay_calibration(path)
 
 
-def test_calibration_replay_limits_do_not_scale_with_component_magnitude(monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+  ("index", "frozen", "difference"),
+  [(3, 359.0, 4e-13), (2, 32.0, math.ulp(32.0))],
+  ids=["angle", "distance"],
+)
+def test_calibration_replay_limits_do_not_scale_with_component_magnitude(
+  monkeypatch, tmp_path, index, frozen, difference
+):
   replay = load("observer_oracle_replay")
-  path = synthetic_calibration(tmp_path, [360.0, -90.0, 1.0, 180.0, 0.0])
-  monkeypatch.setattr(replay, "reduce", lambda *_args: [360.0, -90.0, 1.0 + 2e-15, 180.0, -0.0])
+  expected = [0.0] * 5
+  expected[index] = frozen
+  actual = list(expected)
+  actual[index] = frozen + difference
+  path = synthetic_calibration(tmp_path, expected)
+  monkeypatch.setattr(replay, "reduce", lambda *_args: actual)
   with pytest.raises(AssertionError, match="independent calibration"):
     replay.replay_calibration(path)
 

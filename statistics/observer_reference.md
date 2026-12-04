@@ -47,8 +47,9 @@ It repeats the original pre-observer Cartesian translation and ENU projection fr
 frozen Horizons-geocentric and base-native-geocentric/GAST inputs. Each reduced component
 requires finite actual and expected values. Absolute differences must be at most
 `2e-13` degrees for angles and `7e-16` AU for distance. These allowances cover
-runtime-library rounding differences measured on Linux x86_64 and macOS arm64. Receipt
-hashes, full fixture bytes and both derived tolerance tables still require exact
+runtime-library rounding differences measured on Linux x86_64 and macOS arm64.
+Above 4 AU the distance allowance is smaller than one double-precision spacing, so those replay distances
+must match exactly. Receipt hashes, full fixture bytes and both derived tolerance tables still require exact
 identity. This arithmetic replay allowance does not change the astronomical tests or
 their tolerances.
 The native inputs came from `4d9efd52ed8ef83946208b1e2d6abe91deaeac01`,
