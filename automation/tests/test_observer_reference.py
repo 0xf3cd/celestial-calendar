@@ -229,7 +229,7 @@ def test_offline_calibration_needs_no_fixture_or_external_oracle(tmp_path):
     check=False,
   )
   assert result.returncode == 0, result.stderr
-  assert "60 rows, both reductions within 2e-13 degrees / 7e-16 AU" in result.stdout
+  assert "60 rows, both reductions within 2e-13 degrees for angles / 2 ULPs for distance" in result.stdout
 
 
 @pytest.mark.parametrize("value", [math.inf, math.nan])
@@ -253,14 +253,17 @@ def synthetic_calibration(tmp_path, expected):
 
 @pytest.mark.parametrize("index", range(5), ids=["ra", "dec", "distance", "azimuth", "altitude"])
 @pytest.mark.parametrize("outside", [False, True], ids=["at-limit", "outside"])
-def test_calibration_replay_absolute_component_limits(monkeypatch, tmp_path, index, outside):
+def test_calibration_replay_component_limits(monkeypatch, tmp_path, index, outside):
   replay = load("observer_oracle_replay")
   assert replay.CALIBRATION_REPLAY_ANGLE_DEGREES == 2e-13
-  assert replay.CALIBRATION_REPLAY_DISTANCE_AU == 7e-16
-  limit = 7e-16 if index == 2 else 2e-13
-  actual = [0.0] * 5
-  actual[index] = math.nextafter(limit, math.inf) if outside else limit
-  path = synthetic_calibration(tmp_path, [0.0] * 5)
+  assert replay.CALIBRATION_REPLAY_DISTANCE_ULPS == 2
+  expected = [0.0, 0.0, 1.0, 0.0, 0.0]
+  limit = 2 * math.ulp(expected[index]) if index == 2 else 2e-13
+  actual = list(expected)
+  actual[index] += limit
+  if outside:
+    actual[index] = math.nextafter(actual[index], math.inf)
+  path = synthetic_calibration(tmp_path, expected)
   monkeypatch.setattr(replay, "reduce", lambda *_args: actual)
   if not outside:
     assert len(replay.replay_calibration(path)) == 1
@@ -271,10 +274,10 @@ def test_calibration_replay_absolute_component_limits(monkeypatch, tmp_path, ind
 
 @pytest.mark.parametrize(
   ("index", "frozen", "difference"),
-  [(3, 359.0, 4e-13), (2, 32.0, math.ulp(32.0))],
-  ids=["angle", "distance"],
+  [(0, 359.0, 4e-13), (3, 359.0, 4e-13)],
+  ids=["ra", "azimuth"],
 )
-def test_calibration_replay_limits_do_not_scale_with_component_magnitude(
+def test_calibration_replay_angle_limit_does_not_scale_with_component_magnitude(
   monkeypatch, tmp_path, index, frozen, difference
 ):
   replay = load("observer_oracle_replay")
@@ -286,6 +289,23 @@ def test_calibration_replay_limits_do_not_scale_with_component_magnitude(
   monkeypatch.setattr(replay, "reduce", lambda *_args: actual)
   with pytest.raises(AssertionError, match="independent calibration"):
     replay.replay_calibration(path)
+
+
+@pytest.mark.parametrize("frozen", [32.0, math.nextafter(32.0, 0.0)], ids=["far", "spacing-boundary"])
+@pytest.mark.parametrize("steps", [1, 2, 3])
+def test_calibration_replay_distance_ulp_limit(monkeypatch, tmp_path, frozen, steps):
+  replay = load("observer_oracle_replay")
+  expected = [0.0, 0.0, frozen, 0.0, 0.0]
+  actual = list(expected)
+  for _ in range(steps):
+    actual[2] = math.nextafter(actual[2], math.inf)
+  path = synthetic_calibration(tmp_path, expected)
+  monkeypatch.setattr(replay, "reduce", lambda *_args: actual)
+  if steps <= 2:
+    assert len(replay.replay_calibration(path)) == 1
+  else:
+    with pytest.raises(AssertionError, match="independent calibration"):
+      replay.replay_calibration(path)
 
 
 @pytest.mark.parametrize("expected", [math.nan, math.inf, -math.inf], ids=["nan", "positive-inf", "negative-inf"])

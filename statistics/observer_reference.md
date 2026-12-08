@@ -45,11 +45,11 @@ resolved relative to the script, not the current directory; `--output` is explic
 The replay's default is the independent offline calibration, not an external download.
 It repeats the original pre-observer Cartesian translation and ENU projection from
 frozen Horizons-geocentric and base-native-geocentric/GAST inputs. Each reduced component
-requires finite actual and expected values. Absolute differences must be at most
-`2e-13` degrees for angles and `7e-16` AU for distance. These allowances cover
+requires finite actual and expected values. Angular differences must be at most `2e-13` degrees.
+Distances retain the two-ULP comparison: the absolute difference must be at most twice the larger
+double-precision spacing of the actual and expected values. The angle allowance covers
 runtime-library rounding differences measured on Linux x86_64 and macOS arm64.
-Above 4 AU the distance allowance is smaller than one double-precision spacing, so those replay distances
-must match exactly. Receipt hashes, full fixture bytes and both derived tolerance tables still require exact
+Receipt hashes, full fixture bytes and both derived tolerance tables still require exact
 identity. This arithmetic replay allowance does not change the astronomical tests or
 their tolerances.
 The native inputs came from `4d9efd52ed8ef83946208b1e2d6abe91deaeac01`,

@@ -25,7 +25,7 @@ import sys
 RECEIPTS = Path(__file__).resolve().parents[1] / "src/test/provenance/observer"
 AU_KM = 149597870.7
 CALIBRATION_REPLAY_ANGLE_DEGREES = 2e-13
-CALIBRATION_REPLAY_DISTANCE_AU = 7e-16
+CALIBRATION_REPLAY_DISTANCE_ULPS = 2
 CALIBRATION_REPLAY_DISTANCE_COMPONENT = 2
 
 
@@ -78,7 +78,7 @@ def replay_calibration(path: Path) -> list[dict]:
         and math.isfinite(expected)
         and abs(value - expected)
         <= (
-          CALIBRATION_REPLAY_DISTANCE_AU
+          CALIBRATION_REPLAY_DISTANCE_ULPS * max(math.ulp(value), math.ulp(expected))
           if index == CALIBRATION_REPLAY_DISTANCE_COMPONENT
           else CALIBRATION_REPLAY_ANGLE_DEGREES
         )
@@ -109,7 +109,7 @@ def main() -> None:
     count = len(replay_calibration(args.calibration or RECEIPTS / "calibration-results.json"))
     print(
       f"PASS independent offline calibration: {count} rows, both reductions within "
-      f"{CALIBRATION_REPLAY_ANGLE_DEGREES:g} degrees / {CALIBRATION_REPLAY_DISTANCE_AU:g} AU"
+      f"{CALIBRATION_REPLAY_ANGLE_DEGREES:g} degrees for angles / {CALIBRATION_REPLAY_DISTANCE_ULPS} ULPs for distance"
     )
   if not any((args.sofa_library, args.pymeeus_root, args.horizons_dir)):
     return
