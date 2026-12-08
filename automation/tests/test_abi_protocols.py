@@ -17,7 +17,12 @@ import pytest
 from automation.abi_layout import load_abi
 from toolbox import make_abi_manifest
 
-EMPTY_EVENTS = {"celestial_longitude_events", "celestial_longitude_stations", "celestial_longitude_difference_events"}
+EMPTY_EVENTS = {
+  "celestial_longitude_events",
+  "celestial_longitude_stations",
+  "celestial_longitude_difference_events",
+  "celestial_upper_transits",
+}
 NONEMPTY = {
   "celestial_moon_phase_moments",
   "celestial_new_moons_in_year",
@@ -25,9 +30,17 @@ NONEMPTY = {
   "celestial_model_identities",
   "celestial_positions",
   "celestial_equatorial_positions",
+  "celestial_altitude_events",
+  "celestial_observing_windows",
 }
 STRINGS = {"celestial_get_jieqi_name", "celestial_capability_text", "celestial_model_identity_text"}
 READERS = {"celestial_last_error", "celestial_last_error_kind"}
+
+
+def test_count_fill_roster_covers_every_export():
+  abi = load_abi()
+  assert EMPTY_EVENTS.isdisjoint(NONEMPTY)
+  assert EMPTY_EVENTS | NONEMPTY == {name for name, policy in abi.PROTOCOLS.items() if policy["kind"] == "count-fill"}
 
 
 def test_preserving_readers_and_authoritative_error_kind():

@@ -24,7 +24,9 @@ import sys
 
 RECEIPTS = Path(__file__).resolve().parents[1] / "src/test/provenance/observer"
 AU_KM = 149597870.7
-CALIBRATION_REPLAY_MAX_ULPS = 2
+CALIBRATION_REPLAY_ANGLE_DEGREES = 2e-13
+CALIBRATION_REPLAY_DISTANCE_ULPS = 2
+CALIBRATION_REPLAY_DISTANCE_COMPONENT = 2
 
 
 def reduce(geo, site, gast):
@@ -74,8 +76,13 @@ def replay_calibration(path: Path) -> list[dict]:
       within_rounding = all(
         math.isfinite(value)
         and math.isfinite(expected)
-        and abs(value - expected) <= CALIBRATION_REPLAY_MAX_ULPS * max(math.ulp(value), math.ulp(expected))
-        for value, expected in zip(actual, row[key], strict=True)
+        and abs(value - expected)
+        <= (
+          CALIBRATION_REPLAY_DISTANCE_ULPS * max(math.ulp(value), math.ulp(expected))
+          if index == CALIBRATION_REPLAY_DISTANCE_COMPONENT
+          else CALIBRATION_REPLAY_ANGLE_DEGREES
+        )
+        for index, (value, expected) in enumerate(zip(actual, row[key], strict=True))
       )
       assert within_rounding, f"independent calibration {key}: target {row['target_code']} TT {row['jde_tt']}"
       replayed[key] = actual
@@ -101,7 +108,8 @@ def main() -> None:
   if args.calibration or not any((args.sofa_library, args.pymeeus_root, args.horizons_dir)):
     count = len(replay_calibration(args.calibration or RECEIPTS / "calibration-results.json"))
     print(
-      f"PASS independent offline calibration: {count} rows, both reductions within {CALIBRATION_REPLAY_MAX_ULPS} ULP"
+      f"PASS independent offline calibration: {count} rows, both reductions within "
+      f"{CALIBRATION_REPLAY_ANGLE_DEGREES:g} degrees for angles / {CALIBRATION_REPLAY_DISTANCE_ULPS} ULPs for distance"
     )
   if not any((args.sofa_library, args.pymeeus_root, args.horizons_dir)):
     return

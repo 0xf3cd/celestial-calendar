@@ -684,7 +684,7 @@ def run_value_contract() -> None:
     "SolarRiseSet",
     "LunarRiseSet",
     "PlanetRiseSet",
-    "PolarTopology",
+    "Polar",
     "solar_rise_set",
     "lunar_rise_set",
     "planet_rise_set",

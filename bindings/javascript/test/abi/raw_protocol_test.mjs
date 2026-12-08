@@ -1036,7 +1036,7 @@ try {
   putCondition(1, 0, -6);
   const invoke = (name, prefix, capacity, site = [0, -77, 0], interval = [2451545, 2451546]) => {
     M.HEAPU32[altitudeCount >> 2] = 0xDEADBEEF;
-    return M[`_${name}`](...prefix, ...site, ...interval, altitudeCount, capacity ? altitudeSlots : 0, capacity);
+    return M[`_${name}`](...prefix, ...interval, ...site, altitudeCount, capacity ? altitudeSlots : 0, capacity);
   };
   for (const [name, prefix, expectedTags] of [
     ["celestial_altitude_events", [altitudeInputs], [0, 1, 1]],

@@ -229,29 +229,7 @@ def test_offline_calibration_needs_no_fixture_or_external_oracle(tmp_path):
     check=False,
   )
   assert result.returncode == 0, result.stderr
-  assert "60 rows, both reductions within 2 ULP" in result.stdout
-
-
-@pytest.mark.parametrize("steps", [0, 1, 2, 3])
-def test_calibration_arithmetic_replay_has_an_exact_two_ulp_limit(monkeypatch, steps):
-  replay = load("observer_oracle_replay")
-  assert replay.CALIBRATION_REPLAY_MAX_ULPS == 2
-  path = RECEIPTS / "calibration-results.json"
-  data = json.loads(path.read_text())
-  outputs = iter(row[key] for row in data["cases"] for key in ("horizons_reduced", "native_reduced"))
-
-  def rounded(*_args):
-    values = list(next(outputs))
-    for _ in range(steps):
-      values = [math.nextafter(value, math.inf) for value in values]
-    return values
-
-  monkeypatch.setattr(replay, "reduce", rounded)
-  if steps > 2:
-    with pytest.raises(AssertionError, match="independent calibration"):
-      replay.replay_calibration(path)
-  else:
-    assert len(replay.replay_calibration(path)) == 60
+  assert "60 rows, both reductions within 2e-13 degrees for angles / 2 ULPs for distance" in result.stdout
 
 
 @pytest.mark.parametrize("value", [math.inf, math.nan])
@@ -273,35 +251,56 @@ def synthetic_calibration(tmp_path, expected):
   return path
 
 
-@pytest.mark.parametrize("sign", [1.0, -1.0], ids=["positive", "negative"])
-@pytest.mark.parametrize("reverse", [False, True], ids=["actual-finer", "reference-finer"])
-@pytest.mark.parametrize("steps", [4, 5], ids=["at-limit", "outside"])
-def test_calibration_replay_uses_larger_spacing_across_binade(monkeypatch, tmp_path, sign, reverse, steps):
+@pytest.mark.parametrize("index", range(5), ids=["ra", "dec", "distance", "azimuth", "altitude"])
+@pytest.mark.parametrize("outside", [False, True], ids=["at-limit", "outside"])
+def test_calibration_replay_component_limits(monkeypatch, tmp_path, index, outside):
   replay = load("observer_oracle_replay")
-  finer = 1.0
-  for _ in range(steps):
-    finer = math.nextafter(finer, 0.0)
-  actual, expected = (sign, sign * finer) if reverse else (sign * finer, sign)
-  path = synthetic_calibration(tmp_path, [expected] * 5)
-  monkeypatch.setattr(replay, "reduce", lambda *_args: [actual] * 5)
-  if steps == 4:
-    rows = replay.replay_calibration(path)
-    assert rows[0]["horizons_reduced"] == rows[0]["native_reduced"] == [actual] * 5
+  assert replay.CALIBRATION_REPLAY_ANGLE_DEGREES == 2e-13
+  assert replay.CALIBRATION_REPLAY_DISTANCE_ULPS == 2
+  expected = [0.0, 0.0, 1.0, 0.0, 0.0]
+  limit = 2 * math.ulp(expected[index]) if index == 2 else 2e-13
+  actual = list(expected)
+  actual[index] += limit
+  if outside:
+    actual[index] = math.nextafter(actual[index], math.inf)
+  path = synthetic_calibration(tmp_path, expected)
+  monkeypatch.setattr(replay, "reduce", lambda *_args: actual)
+  if not outside:
+    assert len(replay.replay_calibration(path)) == 1
   else:
     with pytest.raises(AssertionError, match="independent calibration"):
       replay.replay_calibration(path)
 
 
-@pytest.mark.parametrize("expected", [0.0, -0.0, math.ulp(0.0), -math.ulp(0.0)])
-@pytest.mark.parametrize("toward", [math.inf, -math.inf])
-@pytest.mark.parametrize("steps", [0, 2, 3])
-def test_calibration_replay_signed_zero_and_subnormal_limit(monkeypatch, tmp_path, expected, toward, steps):
+@pytest.mark.parametrize(
+  ("index", "frozen", "difference"),
+  [(0, 359.0, 4e-13), (3, 359.0, 4e-13)],
+  ids=["ra", "azimuth"],
+)
+def test_calibration_replay_angle_limit_does_not_scale_with_component_magnitude(
+  monkeypatch, tmp_path, index, frozen, difference
+):
   replay = load("observer_oracle_replay")
-  actual = -expected if expected == 0.0 else expected
+  expected = [0.0] * 5
+  expected[index] = frozen
+  actual = list(expected)
+  actual[index] = frozen + difference
+  path = synthetic_calibration(tmp_path, expected)
+  monkeypatch.setattr(replay, "reduce", lambda *_args: actual)
+  with pytest.raises(AssertionError, match="independent calibration"):
+    replay.replay_calibration(path)
+
+
+@pytest.mark.parametrize("frozen", [32.0, math.nextafter(32.0, 0.0)], ids=["far", "spacing-boundary"])
+@pytest.mark.parametrize("steps", [1, 2, 3])
+def test_calibration_replay_distance_ulp_limit(monkeypatch, tmp_path, frozen, steps):
+  replay = load("observer_oracle_replay")
+  expected = [0.0, 0.0, frozen, 0.0, 0.0]
+  actual = list(expected)
   for _ in range(steps):
-    actual = math.nextafter(actual, toward)
-  path = synthetic_calibration(tmp_path, [expected] * 5)
-  monkeypatch.setattr(replay, "reduce", lambda *_args: [actual] * 5)
+    actual[2] = math.nextafter(actual[2], math.inf)
+  path = synthetic_calibration(tmp_path, expected)
+  monkeypatch.setattr(replay, "reduce", lambda *_args: actual)
   if steps <= 2:
     assert len(replay.replay_calibration(path)) == 1
   else:

@@ -281,7 +281,10 @@ pair. The Pluto source's stable code name `CELESTIAL_POSITION_SOURCE_PLUTO_PLUTO
 runtime algorithm: Meeus Chapter 37, not PLUTO95.
 
 `celestial_capability_text` describes operation-specific sources, frames, units, corrections and model use. Target
-operations require one concrete target; HOUSES, CHART and DELTA_T require `CELESTIAL_TARGET_ALL`. Model text is a
+operations require one concrete target; HOUSES, CHART, DELTA_T, `CELESTIAL_OPERATION_TOPOCENTRIC`,
+`CELESTIAL_OPERATION_RISE_SET` and `CELESTIAL_OPERATION_APPARENT_DIAMETER` require `CELESTIAL_TARGET_ALL`.
+The last three provide operation descriptions only; `celestial_capabilities` rejects them as invalid input.
+Model text is a
 separate lookup, not another interpretation of the subject argument. Model applicability guards act at evaluation
 time; they are not universal converted-TT bounds. See [Time scales](DESIGN.md#time-scales).
 

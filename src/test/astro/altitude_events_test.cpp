@@ -214,6 +214,22 @@ TEST(AltitudeEvents, DefaultWorkAndResolutionLimitsAreFixed) {
   EXPECT_EQ(detail::altitude_events::MAX_CONDITIONS, 2048U);
   EXPECT_DOUBLE_EQ(detail::altitude_events::TIME_RESOLUTION_TT_DAYS, 0x1p-20);
   EXPECT_DOUBLE_EQ(detail::altitude_events::LEVEL_RESOLUTION_DEGREES, 0x1p-30);
+  EXPECT_DOUBLE_EQ(detail::altitude_events::SAMPLE_STEP_TT_DAYS, 0x1p-7);
+  EXPECT_DOUBLE_EQ(detail::altitude_events::CONTACT_RESIDUAL, 0x1p-24);
+}
+
+TEST(AltitudeEvents, InvalidApparentLevelsPrecedeLongIntervalWorkPlanning) {
+  for (const double days : std::array { 0.25, 70.0, 400.0 }) {
+    const AltitudeCondition requested {
+      .target = ephemeris::Target::SUN,
+      .level = RefractedLevel {
+        .altitude = toolbox::AngleDeg { -5.0 },
+        .params = { .temperature_c = 15.0, .pressure_hpa = 1013.25, .model = earth::refraction::Model::BENNETT },
+      },
+      .sense = AltitudeSense::ABOVE,
+    };
+    EXPECT_THROW((void)altitude_events(site(), requested, 2451545.0, 2451545.0 + days), std::invalid_argument);
+  }
 }
 
 TEST(AltitudeEvents, SelectedSourcesDoNotInheritPlutoOrChartAdmission) {

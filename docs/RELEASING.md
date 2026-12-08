@@ -26,8 +26,9 @@ final API freeze, candidate selection and authorization are separate acceptance 
    - set `BUILD_VERSION` in `project.py`; the Python and npm package versions derive from it, so do not edit
      `pyproject.toml` or the `package.json` files;
    - replace `docs/RELEASE_NOTES.md` with the notes of this release only;
-   - finalize the first version heading and entries in `docs/CHANGELOG.md`, removing its unreleased disclaimer
-     only when the release is authorized. Keep pending entries undated; historical dates come from tagged commits;
+   - finalize the first version heading and entries in `docs/CHANGELOG.md` and `docs/RELEASE_NOTES.md`,
+     removing both `Unreleased.` disclaimers only when the release is authorized.
+     Keep pending entries undated; historical dates come from tagged commits;
    - check historical "new in" notes and source-versus-published documentation warnings. The READMEs describe
      the current source without repeating a global version number.
 

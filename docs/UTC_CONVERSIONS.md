@@ -28,8 +28,8 @@ Civil records do not carry a time scale themselves: the conversion name specifie
   **400-12-31**, after subtracting fixed Algo5's modelled TT minus UT1 (ΔT). UTC-to-JDE may succeed for earlier dates
   whose JDE falls outside this inverse's input window.
 - Before 1972-01-01, UTC-labelled civil fields use the **UT1 substitute with fixed Algo5**. This does
-  not model historical UTC, including the variable-length seconds of 1960–1971. Chart and civil-house
-  queries retain their stricter policy and reject pre-1972 UTC input.
+  not model historical UTC, including the variable-length seconds of 1960–1971. Chart, civil-house,
+  topocentric-position and apparent-diameter queries reject pre-1972 UTC input.
   For coordinated broadcasts in 1961–1971, the clock-label substitution is on the order of a tenth of a second,
   separate from ΔT-model error. This is not a bound for all pre-1972 dates or for conversion accuracy;
   the historical quantities and source are in [Time scales](DESIGN.md#time-scales).
