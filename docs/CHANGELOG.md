@@ -2,8 +2,6 @@
 
 ## [v1.2.0]
 
-Unreleased.
-
 ### Added
 
 - Topocentric Sun, Moon and planet coordinates from a WGS84 observer in C++, C, Python and JavaScript.

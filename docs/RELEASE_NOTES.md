@@ -4,8 +4,6 @@
 
 ## [v1.2.0]
 
-Unreleased.
-
 ### Observer queries and events
 
 - Query topocentric Sun, Moon and planet positions from a WGS84 site, including altitude, azimuth,
