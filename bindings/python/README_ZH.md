@@ -35,14 +35,14 @@ python -m pip install celestial-calendar
 接口接受显式 JDE(TT) 区间；采样搜索可能漏检事件，成功返回不保证已找到全部事件。
 用法和限制见[高度事件与观测窗口指南（英文）](../../docs/ALTITUDE_EVENTS.md)。
 
-用 `apparent_diameter` 查询完整球面视角直径，单位为角秒，可选传入 WGS84 观测者。
-半径约定、支持的天体和最小调用示例见[视角直径指南（英文）](../../docs/APPARENT_DIAMETERS.md)。
+用 `apparent_diameter` 查询视直径（整圆直径，按球体计算），单位为角秒，可选传入 WGS84 观测者。
+半径约定、支持的天体和最小调用示例见[视直径指南（英文）](../../docs/APPARENT_DIAMETERS.md)。
 
 ### WGS84 观测者
 
 经纬度以度为单位，经度东正西负；椭球高以米为单位。方位角以正北为零点、向东为正。
 关于角度字段的缺失情形、严格 UTC 规则和大气折射，见
-[观测者指南](../../docs/OBSERVER.md)。
+[观测者指南（英文）](../../docs/OBSERVER.md)。
 
 ```python
 from celestial_calendar import CivilDateTime, CivilScale, Observer, Target, topocentric_position
@@ -153,7 +153,7 @@ print(snapshot.houses.cusps_deg)
 
 结果是持有自身数据的冻结 dataclass，天体和宫头集合为元组。十四项顺序为日、月、水星至冥王星、
 平均升/降交点、真升/降交点；每项有视地心黄经、纬度和带符号黄经速率。
-黄经使用日期真黄道与日期真春分点，角度单位为度。所有天体的距离都用 AU，月球也一样；
+黄经使用瞬时真黄道与真春分点（true ecliptic and equinox of date），角度单位为度。所有天体的距离都用 AU，月球也一样；
 独立的 `moon_apparent_geocentric_coordinate()` 则以千米给出月地距离，即 `MoonCoordinate.distance_km`。
 黄经速率是瞬时值，单位为度/TT 日；负值表示该瞬间黄经在减小（逆行）。节点纬度是已知的零，距离为 `None`。
 四轴与十二宫头均为 `[0, 360)` 度，宫头元组从第一宫开始。经度东正西负，纬度北正南负；地点只影响宫位。完整数值见[共享重放示例](../../docs/examples/chart_snapshot/README.md)。
@@ -219,7 +219,7 @@ for position in equatorial:
 
 位置、事件、能力查询和快照统一使用 `Target`。黄道与赤道结果是不同的不可变值类型，
 均保持选择顺序，拒绝空选择和重复目标。赤经为 `[0, 360)` 度、赤纬为 `[-90, 90]` 度，
-以地心、日期坐标系为基准；投影使用固定 IAU1980 黄经章动与真黄赤交角。
+以地心、瞬时坐标系为基准；投影使用固定 IAU1980 黄经章动与真黄赤交角。
 两种查询都不计算速率、民用时刻或宫位。物理距离为 AU，数学交点无距离。
 
 不可变 `ModelKey(kind, identity)` 标明模型种类和非零身份码。注册记录用 `.key`，位置和快照天体用 `.source`，

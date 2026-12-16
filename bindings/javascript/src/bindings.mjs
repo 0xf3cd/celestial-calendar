@@ -1315,12 +1315,12 @@ export const LAYOUTS = deepFreeze({
         "offset": 8
       },
       {
-        "name": "position_source_code",
+        "name": "source_code",
         "type": "uint32_t",
         "offset": 12
       },
       {
-        "name": "delta_t_model_code",
+        "name": "delta_t_identity_code",
         "type": "uint32_t",
         "offset": 16
       },
@@ -1663,7 +1663,7 @@ export const BINDINGS = deepFreeze([
 ]);
 
 export const C_DECLARATIONS = deepFreeze({
-  "source_sha256": "725d2a1ead9aa491dd0f66c3e1d1b2d67308299c2d745b7ee0e144eec1fc6fce",
+  "source_sha256": "c645f36c129c0c395ebf5ba73717bc51ad071b6aecf7d74d3ff2cfb7054dacf7",
   "functions": {
     "celestial_last_error": {
       "signature": "const char *celestial_last_error(void)",
@@ -2638,12 +2638,20 @@ export const C_DECLARATIONS = deepFreeze({
       ]
     },
     "celestial_altitude_events": {
-      "signature": "uint32_t celestial_altitude_events(const CelestialAltitudeCondition *condition, double latitude_deg, double longitude_deg, double elevation_m, double start_jde_tt, double end_jde_tt, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count)",
+      "signature": "uint32_t celestial_altitude_events(const CelestialAltitudeCondition *condition, double start_jde_tt, double end_jde_tt, double latitude_deg, double longitude_deg, double elevation_m, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count)",
       "result": "uint32_t",
       "parameters": [
         {
           "name": "condition",
           "type": "const CelestialAltitudeCondition *"
+        },
+        {
+          "name": "start_jde_tt",
+          "type": "double"
+        },
+        {
+          "name": "end_jde_tt",
+          "type": "double"
         },
         {
           "name": "latitude_deg",
@@ -2655,14 +2663,6 @@ export const C_DECLARATIONS = deepFreeze({
         },
         {
           "name": "elevation_m",
-          "type": "double"
-        },
-        {
-          "name": "start_jde_tt",
-          "type": "double"
-        },
-        {
-          "name": "end_jde_tt",
           "type": "double"
         },
         {
@@ -2680,12 +2680,20 @@ export const C_DECLARATIONS = deepFreeze({
       ]
     },
     "celestial_upper_transits": {
-      "signature": "uint32_t celestial_upper_transits(uint32_t target_code, double latitude_deg, double longitude_deg, double elevation_m, double start_jde_tt, double end_jde_tt, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count)",
+      "signature": "uint32_t celestial_upper_transits(uint32_t target_code, double start_jde_tt, double end_jde_tt, double latitude_deg, double longitude_deg, double elevation_m, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count)",
       "result": "uint32_t",
       "parameters": [
         {
           "name": "target_code",
           "type": "uint32_t"
+        },
+        {
+          "name": "start_jde_tt",
+          "type": "double"
+        },
+        {
+          "name": "end_jde_tt",
+          "type": "double"
         },
         {
           "name": "latitude_deg",
@@ -2697,14 +2705,6 @@ export const C_DECLARATIONS = deepFreeze({
         },
         {
           "name": "elevation_m",
-          "type": "double"
-        },
-        {
-          "name": "start_jde_tt",
-          "type": "double"
-        },
-        {
-          "name": "end_jde_tt",
           "type": "double"
         },
         {
@@ -2722,7 +2722,7 @@ export const C_DECLARATIONS = deepFreeze({
       ]
     },
     "celestial_observing_windows": {
-      "signature": "uint32_t celestial_observing_windows(const CelestialAltitudeCondition *conditions, uint32_t condition_count, double latitude_deg, double longitude_deg, double elevation_m, double start_jde_tt, double end_jde_tt, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count)",
+      "signature": "uint32_t celestial_observing_windows(const CelestialAltitudeCondition *conditions, uint32_t condition_count, double start_jde_tt, double end_jde_tt, double latitude_deg, double longitude_deg, double elevation_m, uint32_t *record_count, CelestialAltitudeRecord *slots, uint32_t slot_count)",
       "result": "uint32_t",
       "parameters": [
         {
@@ -2734,6 +2734,14 @@ export const C_DECLARATIONS = deepFreeze({
           "type": "uint32_t"
         },
         {
+          "name": "start_jde_tt",
+          "type": "double"
+        },
+        {
+          "name": "end_jde_tt",
+          "type": "double"
+        },
+        {
           "name": "latitude_deg",
           "type": "double"
         },
@@ -2743,14 +2751,6 @@ export const C_DECLARATIONS = deepFreeze({
         },
         {
           "name": "elevation_m",
-          "type": "double"
-        },
-        {
-          "name": "start_jde_tt",
-          "type": "double"
-        },
-        {
-          "name": "end_jde_tt",
           "type": "double"
         },
         {

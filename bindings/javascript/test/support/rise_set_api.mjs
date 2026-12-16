@@ -41,7 +41,7 @@ export function runRiseSetAcceptance(celestial, golden) {
     const result = query();
     check(result.target === target && result.sourceCode === sources[entry.target], "daily target/source");
     check(result.deltaTModel === "algo5" && result.nutationModel === "iau1980", "daily fixed models");
-    check(result.polar === ["none", "day", "night"][entry.fields.polar_code], "daily polar topology");
+    check(result.polar === ["none", "day", "night"][entry.fields.polar_code], "daily polar flag");
     check(Object.isFrozen(result), "daily owned/frozen result");
     if (entry.target === 1) {
       check(result.refraction.model === weather.model && Object.isFrozen(result.refraction), "daily atmosphere ownership");

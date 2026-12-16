@@ -293,6 +293,8 @@ OS version floor is declared.
   [`planet.hpp`](src/astro/planet.hpp).
 - [Topocentric observer queries](docs/OBSERVER.md) for the Sun, Moon and planets are available in C++, C, Python
   and JavaScript.
+- [Daily rise, upper transit and set](docs/RISE_SET.md) for the Sun, Moon and planets are available
+  in C++, C, Python and JavaScript/TypeScript.
 - [Interval altitude events, upper transits and observing windows](docs/ALTITUDE_EVENTS.md) are available
   in C++, C, Python and JavaScript/TypeScript. These sampled searches can miss events without reporting an error.
 - [Apparent angular diameters](docs/APPARENT_DIAMETERS.md) for the Sun, Moon and planets, using geocentric or

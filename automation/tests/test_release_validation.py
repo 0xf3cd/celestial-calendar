@@ -534,8 +534,21 @@ def test_release_document_versions_match_tag(tmp_path):
   validate_release_document_versions("v0.6.0", (release_notes, changelog))
 
 
-def test_release_document_versions_match_project_version():
-  validate_release_document_versions(f"v{VERSION}")
+def test_release_document_versions_match_project_version(tmp_path):
+  documents = []
+  for name in ("RELEASE_NOTES.md", "CHANGELOG.md"):
+    document = tmp_path / name
+    document.write_text((package_docs.ROOT / "docs" / name).read_text().replace("Unreleased.", ""))
+    documents.append(document)
+  validate_release_document_versions(f"v{VERSION}", documents)
+
+
+@pytest.mark.parametrize("name", ["RELEASE_NOTES.md", "CHANGELOG.md"])
+def test_release_document_versions_reject_unreleased_marker(tmp_path, name):
+  document = tmp_path / name
+  document.write_text("## [v0.6.0]\n\nUnreleased.\n")
+  with pytest.raises(RuntimeError, match="Unreleased marker"):
+    validate_release_document_versions("v0.6.0", (document,))
 
 
 @pytest.mark.parametrize(

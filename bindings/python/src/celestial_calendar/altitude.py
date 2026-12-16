@@ -57,7 +57,7 @@ class AltitudeCondition:
 
 @dataclass(frozen=True)
 class AltitudeConditionState:
-  """Requested condition, resolved geometric level and truth after start-event replay."""
+  """Requested condition, resolved geometric level and truth after any crossing exactly at start."""
 
   condition: AltitudeCondition
   source: ModelKey
@@ -85,7 +85,7 @@ class AltitudeEvents:
 
 @dataclass(frozen=True)
 class ObservingWindow:
-  """Positive-duration operational observing span in JDE(TT)."""
+  """Positive-duration observing interval in JDE(TT)."""
 
   start_jde_tt: float
   end_jde_tt: float
@@ -157,12 +157,12 @@ def _identities(record: _abi.CelestialAltitudeRecord, target: Target) -> tuple[M
   code = enum_code("TARGET", target)
   if record.target_code != code or not 0 <= code <= 9:
     raise ValueError("unexpected physical altitude target")
-  if record.position_source_code != position_source_code(target):
+  if record.source_code != position_source_code(target):
     raise ValueError("unexpected altitude position source")
-  if record.delta_t_model_code != constant("DELTA_T_MODEL_ALGO5"):
+  if record.delta_t_identity_code != constant("DELTA_T_MODEL_ALGO5"):
     raise ValueError("unexpected altitude clock model")
-  return ModelKey(ModelKind.POSITION_SOURCE, record.position_source_code), ModelKey(
-    ModelKind.DELTA_T, record.delta_t_model_code
+  return ModelKey(ModelKind.POSITION_SOURCE, record.source_code), ModelKey(
+    ModelKind.DELTA_T, record.delta_t_identity_code
   )
 
 
@@ -173,7 +173,7 @@ def decode_transits(
   result = []
   previous = -float("inf")
   for record in records:
-    _unused(record, {"target_code", "position_source_code", "delta_t_model_code", "jde_tt"})
+    _unused(record, {"target_code", "source_code", "delta_t_identity_code", "jde_tt"})
     if record.tag != constant("ALTITUDE_RECORD_UPPER_TRANSIT"):
       raise ValueError("unexpected transit record tag")
     time = finite(record.jde_tt, "jde_tt")
@@ -232,8 +232,8 @@ def decode_conditions(
       {
         "condition_index",
         "target_code",
-        "position_source_code",
-        "delta_t_model_code",
+        "source_code",
+        "delta_t_identity_code",
         "refraction_code",
         "sense_code",
         "initially_satisfied",

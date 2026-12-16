@@ -151,8 +151,8 @@ ABI_RECORD(CelestialAltitudeRecord, 88, 8);
 ABI_FIELD(CelestialAltitudeRecord, tag, uint32_t, 0);
 ABI_FIELD(CelestialAltitudeRecord, condition_index, uint32_t, 4);
 ABI_FIELD(CelestialAltitudeRecord, target_code, uint32_t, 8);
-ABI_FIELD(CelestialAltitudeRecord, position_source_code, uint32_t, 12);
-ABI_FIELD(CelestialAltitudeRecord, delta_t_model_code, uint32_t, 16);
+ABI_FIELD(CelestialAltitudeRecord, source_code, uint32_t, 12);
+ABI_FIELD(CelestialAltitudeRecord, delta_t_identity_code, uint32_t, 16);
 ABI_FIELD(CelestialAltitudeRecord, refraction_code, uint32_t, 20);
 ABI_FIELD(CelestialAltitudeRecord, sense_code, uint32_t, 24);
 ABI_FIELD(CelestialAltitudeRecord, direction_code, uint32_t, 28);
@@ -531,13 +531,13 @@ _Static_assert(_Generic(&celestial_house_capability,
                CelestialCivilHouseCapability (*)(uint32_t): 1,
                default: 0) != 0, "celestial_house_capability signature drifted");
 _Static_assert(_Generic(&celestial_altitude_events,
-               uint32_t (*)(const CelestialAltitudeCondition*, double, double, double, double, double, uint32_t*, CelestialAltitudeRecord*, uint32_t): 1,
+               uint32_t (*)(const CelestialAltitudeCondition*, double start_jde_tt, double end_jde_tt, double latitude_deg, double longitude_deg, double elevation_m, uint32_t*, CelestialAltitudeRecord*, uint32_t): 1,
                default: 0) != 0, "celestial_altitude_events signature drifted");
 _Static_assert(_Generic(&celestial_upper_transits,
-               uint32_t (*)(uint32_t, double, double, double, double, double, uint32_t*, CelestialAltitudeRecord*, uint32_t): 1,
+               uint32_t (*)(uint32_t, double start_jde_tt, double end_jde_tt, double latitude_deg, double longitude_deg, double elevation_m, uint32_t*, CelestialAltitudeRecord*, uint32_t): 1,
                default: 0) != 0, "celestial_upper_transits signature drifted");
 _Static_assert(_Generic(&celestial_observing_windows,
-               uint32_t (*)(const CelestialAltitudeCondition*, uint32_t, double, double, double, double, double, uint32_t*, CelestialAltitudeRecord*, uint32_t): 1,
+               uint32_t (*)(const CelestialAltitudeCondition*, uint32_t, double start_jde_tt, double end_jde_tt, double latitude_deg, double longitude_deg, double elevation_m, uint32_t*, CelestialAltitudeRecord*, uint32_t): 1,
                default: 0) != 0, "celestial_observing_windows signature drifted");
 _Static_assert(_Generic(&celestial_solar_rise_set,
                CelestialSolarRiseSet (*)(int32_t, uint32_t, uint32_t, double, double, double): 1,

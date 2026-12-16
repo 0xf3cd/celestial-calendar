@@ -268,7 +268,7 @@ auto operation_model_text(const uint32_t operation) -> std::string {
         "Solar rise/set is transit-centred on a UT1 date: events can lie outside that date. "
         "Lunar and planetary queries use [0h,24h) UT1: of two rises or sets, return the later; "
         "of two transits, the earlier. A rise or set exactly at 0h UT1 belongs to neither neighbouring day. "
-        "Missing events are independent of polar topology; returned times are TT. "
+        "Missing events alone do not indicate polar day or night; returned times are TT. "
         "Sun/Moon use geocentric coordinates; solar h0 defaults to -50/60 degrees in the bindings, "
         "lunar h0 uses midday parallax and supplied horizon atmosphere. "
         "Planets use WGS84 topocentric airless coordinates and h0 defaults to -34/60 degrees. "

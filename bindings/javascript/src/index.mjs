@@ -740,18 +740,18 @@ const observerPosition = (target, civil, options) => {
     if (apparentAltitudeDeg !== null && (apparentAltitudeDeg < -1e-9 || apparentAltitudeDeg > 90)) {
       malformed(operation, "apparent_altitude_deg");
     }
-    return {
+    return Object.freeze({
       target,
       sourceCode,
       deltaTModel: Object.entries(CHART_CODES.models).find(([name, code]) => name !== "default" && code === deltaCode)[0],
-      times: { jdUt1: finite("jd_ut1"), jdeTt: finite("jde_tt") },
+      times: Object.freeze({ jdUt1: finite("jd_ut1"), jdeTt: finite("jde_tt") }),
       rightAscensionDeg: mask & raBit ? angle("right_ascension_deg") : null,
       declinationDeg,
       distanceAu,
       altitudeDeg,
       azimuthDeg: mask & azBit ? angle("azimuth_deg") : null,
       apparentAltitudeDeg,
-    };
+    });
   } finally {
     M._free(ptr);
   }
@@ -827,8 +827,8 @@ const positionSource = (code) => {
 const altitudeIdentities = (record, target, operation) => {
   const code = ALTITUDE_TARGETS[target];
   const source = physicalSource(code);
-  if (record.target_code !== code || record.position_source_code !== source
-    || record.delta_t_model_code !== CODES.CELESTIAL_DELTA_T_MODEL_ALGO5) malformed(operation, "target/source/clock");
+  if (record.target_code !== code || record.source_code !== source
+    || record.delta_t_identity_code !== CODES.CELESTIAL_DELTA_T_MODEL_ALGO5) malformed(operation, "target/source/clock");
   return { sourceCode: source, deltaTModel: "algo5" };
 };
 
@@ -867,7 +867,7 @@ const decodeAltitude = (records, requested, target, start, end, kind, operation)
   if (kind === "transits") {
     let previous = -Infinity;
     return Object.freeze(records.map((record) => {
-      altitudeUnused(record, ["target_code", "position_source_code", "delta_t_model_code", "jde_tt"], operation);
+      altitudeUnused(record, ["target_code", "source_code", "delta_t_identity_code", "jde_tt"], operation);
       const time = nativeFinite(record.jde_tt, operation, "jde_tt");
       if (record.tag !== CODES.CELESTIAL_ALTITUDE_RECORD_UPPER_TRANSIT || time < start || time >= end || time <= previous) {
         malformed(operation, "transit tag/interval/order");
@@ -879,7 +879,7 @@ const decodeAltitude = (records, requested, target, start, end, kind, operation)
   if (records.length < requested.length) malformed(operation, "missing condition metadata");
   const conditions = Object.freeze(requested.map(({ condition, native }, index) => {
     const record = records[index];
-    altitudeUnused(record, ["condition_index", "target_code", "position_source_code", "delta_t_model_code", "refraction_code",
+    altitudeUnused(record, ["condition_index", "target_code", "source_code", "delta_t_identity_code", "refraction_code",
       "sense_code", "initially_satisfied", "requested_level_deg", "geometric_level_deg", "temperature_c", "pressure_hpa"], operation);
     if (record.tag !== CODES.CELESTIAL_ALTITUDE_RECORD_CONDITION || record.condition_index !== index
       || ![0, 1].includes(record.initially_satisfied)) malformed(operation, "condition tag/index/state");
@@ -939,7 +939,7 @@ const altitudeQuery = (kind, site, selection, startJdeTt, endJdeTt) => {
   const end = finiteNumber(endJdeTt, "endJdeTt");
   if (kind === "transits") {
     const code = enumValue(selection, "target", ALTITUDE_TARGETS);
-    const records = countThenFill("celestial_upper_transits", operation, [code, ...location, start, end], "CelestialAltitudeRecord");
+    const records = countThenFill("celestial_upper_transits", operation, [code, start, end, ...location], "CelestialAltitudeRecord");
     return decodeAltitude(records, [], selection, start, end, kind, operation);
   }
   if (kind === "windows" && !Array.isArray(selection)) throw new TypeError("conditions must be an array.");
@@ -959,7 +959,7 @@ const altitudeQuery = (kind, site, selection, startJdeTt, endJdeTt) => {
     });
     const prefix = kind === "altitude" ? [inputs] : [inputs, requested.length];
     const name = kind === "altitude" ? "celestial_altitude_events" : "celestial_observing_windows";
-    const records = countThenFill(name, operation, [...prefix, ...location, start, end], "CelestialAltitudeRecord");
+    const records = countThenFill(name, operation, [...prefix, start, end, ...location], "CelestialAltitudeRecord");
     return decodeAltitude(records, requested, null, start, end, kind, operation);
   } finally {
     if (inputs) M._free(inputs);
@@ -1299,7 +1299,7 @@ export const riseSet = Object.freeze({
 
 export const observer = Object.freeze({
   position: observerPosition,
-  altitudeEvents: (site, condition, startJdeTt, endJdeTt) => altitudeQuery("altitude", site, condition, startJdeTt, endJdeTt),
-  upperTransits: (site, target, startJdeTt, endJdeTt) => altitudeQuery("transits", site, target, startJdeTt, endJdeTt),
-  observingWindows: (site, conditions, startJdeTt, endJdeTt) => altitudeQuery("windows", site, conditions, startJdeTt, endJdeTt),
+  altitudeEvents: (condition, startJdeTt, endJdeTt, site) => altitudeQuery("altitude", site, condition, startJdeTt, endJdeTt),
+  upperTransits: (target, startJdeTt, endJdeTt, site) => altitudeQuery("transits", site, target, startJdeTt, endJdeTt),
+  observingWindows: (conditions, startJdeTt, endJdeTt, site) => altitudeQuery("windows", site, conditions, startJdeTt, endJdeTt),
 });

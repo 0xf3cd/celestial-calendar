@@ -918,7 +918,7 @@ def edge_celestial_house_capability() -> None:
 def altitude_stream(name: str, prefix: tuple) -> tuple[_abi.CelestialAltitudeRecord, ...]:
   """Verify every exact prefix and untouched tail against one complete final-name C stream."""
   total = ctypes.c_uint32(99)
-  args = (*prefix, 0.0, -77.0, 0.0, 2451545.0, 2451546.0)
+  args = (*prefix, 2451545.0, 2451546.0, 0.0, -77.0, 0.0)
   assert call(name, *args, ctypes.byref(total), None, 0) == 0 and call("last_error_kind") == 0
   expected_total = total.value
   full = (_abi.CelestialAltitudeRecord * expected_total)()
@@ -943,7 +943,7 @@ def happy_celestial_altitude_events() -> None:
   records = altitude_stream("altitude_events", (ctypes.byref(condition),))
   assert [record.tag for record in records] == [0, 1, 1]
   state = records[0]
-  assert (state.target_code, state.position_source_code, state.delta_t_model_code) == (0, 1, 5)
+  assert (state.target_code, state.source_code, state.delta_t_identity_code) == (0, 1, 5)
   assert (state.refraction_code, state.sense_code, state.initially_satisfied) == (0, 1, 1)
   assert [record.direction_code for record in records[1:]] == [1, 0]
 
@@ -951,7 +951,7 @@ def happy_celestial_altitude_events() -> None:
 def happy_celestial_upper_transits() -> None:
   records = altitude_stream("upper_transits", (4,))
   assert len(records) == 1 and records[0].tag == 3
-  assert (records[0].target_code, records[0].position_source_code, records[0].delta_t_model_code) == (4, 3, 5)
+  assert (records[0].target_code, records[0].source_code, records[0].delta_t_identity_code) == (4, 3, 5)
 
 
 def happy_celestial_observing_windows() -> None:
@@ -970,7 +970,7 @@ def altitude_failure(name: str, prefix: tuple, kind: int, site: tuple = (0.0, -7
   ctypes.memset(slots, 0xA5, ctypes.sizeof(slots))
   before = bytes(slots)
   count = ctypes.c_uint32(99)
-  assert call(name, *prefix, *site, 2451545.0, 2451545.25, ctypes.byref(count), slots, 16) == 0
+  assert call(name, *prefix, 2451545.0, 2451545.25, *site, ctypes.byref(count), slots, 16) == 0
   assert count.value == 0 and call("last_error_kind") == kind and bytes(slots) == before
 
 

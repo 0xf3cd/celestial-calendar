@@ -103,7 +103,7 @@ assert.equal(LAYOUTS.CelestialAltitudeRecord.size, 88);
 assert.equal(LAYOUTS.CelestialAltitudeRecord.alignment, 8);
 assert.deepEqual(LAYOUTS.CelestialAltitudeRecord.fields.map(({ name, type, offset }) => [name, type, offset]), [
   ["tag", "uint32_t", 0], ["condition_index", "uint32_t", 4], ["target_code", "uint32_t", 8],
-  ["position_source_code", "uint32_t", 12], ["delta_t_model_code", "uint32_t", 16], ["refraction_code", "uint32_t", 20],
+  ["source_code", "uint32_t", 12], ["delta_t_identity_code", "uint32_t", 16], ["refraction_code", "uint32_t", 20],
   ["sense_code", "uint32_t", 24], ["direction_code", "uint32_t", 28], ["initially_satisfied", "uint32_t", 32],
   ["reserved", "uint32_t", 36], ["jde_tt", "double", 40], ["end_jde_tt", "double", 48],
   ["requested_level_deg", "double", 56], ["geometric_level_deg", "double", 64],

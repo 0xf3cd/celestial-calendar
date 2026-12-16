@@ -17,14 +17,14 @@ export function testAltitudeFakeNative(fixture, M, control, reset, called, layou
   const condition = { target: "sun", level: { kind: "geometric", altitudeDeg: 0 }, sense: "above" };
   const start = 2451545;
   const end = 2451546;
-  const state = { tag: 0, position_source_code: 1, delta_t_model_code: 5, sense_code: 1, initially_satisfied: 1 };
+  const state = { tag: 0, source_code: 1, delta_t_identity_code: 5, sense_code: 1, initially_satisfied: 1 };
   const events = [{ tag: 1, jde_tt: start + 0.25, direction_code: 1 }, { tag: 1, jde_tt: start + 0.75 }];
-  const transit = { tag: 3, position_source_code: 1, delta_t_model_code: 5, jde_tt: start + 0.5 };
+  const transit = { tag: 3, source_code: 1, delta_t_identity_code: 5, jde_tt: start + 0.5 };
   const windows = [{ tag: 2, jde_tt: start, end_jde_tt: start + 0.25 }, { tag: 2, jde_tt: start + 0.75, end_jde_tt: end }];
   const cases = [
-    ["celestial_altitude_events", () => fixture.observer.altitudeEvents(site, condition, start, end), [state, ...events], 3],
-    ["celestial_upper_transits", () => fixture.observer.upperTransits(site, "sun", start, end), [transit], 2],
-    ["celestial_observing_windows", () => fixture.observer.observingWindows(site, [condition], start, end), [state, ...events, ...windows], 3],
+    ["celestial_altitude_events", () => fixture.observer.altitudeEvents(condition, start, end, site), [state, ...events], 3],
+    ["celestial_upper_transits", () => fixture.observer.upperTransits("sun", start, end, site), [transit], 2],
+    ["celestial_observing_windows", () => fixture.observer.observingWindows([condition], start, end, site), [state, ...events, ...windows], 3],
   ];
   const layout = layouts.CelestialAltitudeRecord;
   const set = (ptr, record) => {
@@ -50,7 +50,7 @@ export function testAltitudeFakeNative(fixture, M, control, reset, called, layou
         assert.deepEqual(Array.from(M.HEAPU32.subarray(input >> 2, (input >> 2) + 4)), [0, 1, 0, 0], "literal condition code order");
         assert.deepEqual(Array.from(M.HEAPF64.subarray((input + 16) >> 3, (input + 40) >> 3)), [0, 0, 0], "geometric unused weather");
       }
-      assert.deepEqual(args.slice(-8, -3), [0, -77, 0, start, end], "literal site/time order");
+      assert.deepEqual(args.slice(-8, -3), [start, end, 0, -77, 0], "literal time/site order");
       M.HEAPU32[countPtr >> 2] = slots ? control.total : control.count;
       if (!slots) return control.countWritten;
       records.slice(0, capacity).forEach((record, index) => set(slots + index * layout.size, record));
@@ -102,10 +102,10 @@ export function testAltitudeFakeNative(fixture, M, control, reset, called, layou
   reset();
   for (const input of [null, { ...condition, level: 0 }, { ...condition, level: { ...condition.level, refraction: {} } },
     { ...condition, sense: 1 }, Object.create(condition)]) {
-    assert.throws(() => fixture.observer.altitudeEvents(site, input, start, end), TypeError);
+    assert.throws(() => fixture.observer.altitudeEvents(input, start, end, site), TypeError);
   }
-  assert.throws(() => fixture.observer.observingWindows(site, new Array(1), start, end), TypeError);
-  fails(() => fixture.observer.observingWindows(site, new Array(2049).fill(condition), start, end));
+  assert.throws(() => fixture.observer.observingWindows(new Array(1), start, end, site), TypeError);
+  fails(() => fixture.observer.observingWindows(new Array(2049).fill(condition), start, end, site));
   assert.deepEqual(control.calls, [], "invalid shape must fail before native");
   console.log(`PASS altitude fake native: ${corruptions} malformed controls; 8 allocation paths; both error passes; growth; ownership`);
 }

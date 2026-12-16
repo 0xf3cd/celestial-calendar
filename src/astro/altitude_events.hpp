@@ -71,7 +71,7 @@ struct AltitudeCondition {
   AltitudeSense sense;
 };
 
-/** @brief A requested condition, resolved geometric threshold and truth immediately after start replay. */
+/** @brief A requested condition, resolved geometric threshold and truth after any crossing exactly at start. */
 struct AltitudeConditionState {
   AltitudeCondition condition;
   ephemeris::PositionSource source;
@@ -93,7 +93,7 @@ struct AltitudeEvents {
   std::vector<AltitudeEvent> events;
 };
 
-/** @brief Positive-duration operational interval in JDE(TT). */
+/** @brief Positive-duration observing interval in JDE(TT). */
 struct ObservingWindow {
   double start_jde_tt;
   double end_jde_tt;
@@ -473,18 +473,23 @@ template <typename Func>
   return result;
 }
 
-/** @brief Resolve an apparent threshold to geometric degrees within the supported weather window. */
-[[nodiscard]] inline auto inverse(
-  const double apparent,
-  const refraction::Params& params,
-  search::Budget& budget
-) -> double {
+/** @brief Check an apparent threshold and its model/weather support without evaluating refraction. */
+inline auto validate_apparent_level(const double apparent, const refraction::Params& params) -> void {
   refraction::detail::validate_params(params);
   const bool supported_weather = refraction::detail::supported_application_weather(params);
   const bool supported_model = params.model == refraction::Model::BENNETT or params.model == refraction::Model::SAEMUNDSSON;
   if (not supported_weather or not supported_model or not std::isfinite(apparent) or apparent < 0.0 or apparent > 90.0) {
     throw std::invalid_argument { "Unsupported apparent altitude, refraction model or weather" };
   }
+}
+
+/** @brief Resolve an apparent threshold to geometric degrees within the supported weather window. */
+[[nodiscard]] inline auto inverse(
+  const double apparent,
+  const refraction::Params& params,
+  search::Budget& budget
+) -> double {
+  validate_apparent_level(apparent, params);
 
   const auto correction = [&](const double degrees) {
     if (budget.evaluations_remaining == 0) {
@@ -541,38 +546,28 @@ struct SideState {
   bool satisfied;
 };
 
-/** @brief Operational intersection, with companion events and each condition's initial state. */
+/** @brief Reconstructed windows, detected crossings and each condition's initial state. */
 struct Result {
   std::vector<SideState> states;
   std::vector<ObservingWindow> windows;
-  std::size_t companion_events;
   std::vector<AltitudeEvent> reported_events;
 };
 
-/** @brief Initial condition truth and an independently counted half-open event census. */
-struct Replay {
-  std::vector<SideState> states;
-  std::size_t companion_events;
-};
-
-/** @brief Validate every original crossing, replay through start and count owned events before collection. */
+/** @brief Validate the original crossings and resolve each condition's state at the query start. */
 [[nodiscard]] inline auto replay_start(
   const std::span<const Condition> conditions,
   const double start_jde_tt,
   const double end_jde_tt,
   const double scan_start_jde_tt,
   const double scan_end_jde_tt
-) -> Replay {
+) -> std::vector<SideState> {
   const bool covered = scan_start_jde_tt <= start_jde_tt and start_jde_tt < end_jde_tt
     and end_jde_tt <= scan_end_jde_tt;
   if (not std::isfinite(start_jde_tt) or not std::isfinite(end_jde_tt) or not covered) {
     throw std::invalid_argument { "The window query leaves its sampled interval" };
   }
 
-  Replay result {
-    .states = {},
-    .companion_events = 0,
-  };
+  std::vector<SideState> result;
   for (const auto& condition : conditions) {
     bool side_above = condition.seed_above;
     double previous = astro::detail::event_search::lower(scan_start_jde_tt);
@@ -587,11 +582,8 @@ struct Replay {
       if (event.jde_tt <= start_jde_tt) {
         side_above = event.direction == ephemeris::EventDirection::INCREASING;
       }
-      if (start_jde_tt <= event.jde_tt and event.jde_tt < end_jde_tt) {
-        ++result.companion_events;
-      }
     }
-    result.states.push_back({
+    result.push_back({
       .satisfied = condition.sense == AltitudeSense::ABOVE ? side_above : not side_above,
     });
   }
@@ -675,7 +667,7 @@ struct Replay {
   return result;
 }
 
-/** @brief Validate and replay original censuses, collect their events, then reconstruct the conjunction. */
+/** @brief Resolve the initial states, collect detected crossings and reconstruct their conjunction. */
 [[nodiscard]] inline auto windows(
   const std::span<const Condition> conditions,
   const double start_jde_tt,
@@ -685,7 +677,7 @@ struct Replay {
 ) -> Result {
   auto replayed = replay_start(conditions, start_jde_tt, end_jde_tt, scan_start_jde_tt, scan_end_jde_tt);
   auto reported = ordered_events(conditions, start_jde_tt, end_jde_tt);
-  auto working_states = replayed.states;
+  auto working_states = replayed;
   auto composed = reconstruct_windows(
     conditions,
     reported,
@@ -696,9 +688,8 @@ struct Replay {
     working_states
   );
   return {
-    .states = std::move(replayed.states),
+    .states = std::move(replayed),
     .windows = std::move(composed),
-    .companion_events = replayed.companion_events,
     .reported_events = std::move(reported),
   };
 }
@@ -757,7 +748,7 @@ inline auto validate_level(const AltitudeLevel& requested) -> void {
         throw std::invalid_argument { "Geometric levels must be strictly between -90 and 90 degrees" };
       }
     } else {
-      refraction::detail::validate_params(level.params);
+      validate_apparent_level(degrees, level.params);
     }
   }, requested);
 }
@@ -1115,7 +1106,7 @@ template <typename Func>
 
 /**
  * @brief Intersect altitude conditions over [start,end) and retain their detected crossings.
- * @note Windows are maximal positive-duration operational spans, not strict point sets at isolated equalities.
+ * @note Windows are maximal positive-duration intervals, not strict point sets at isolated equalities.
  *       An empty conjunction returns the whole interval. Failure in any condition fails the whole query.
  *       Windows are reconstructed from detected crossings; @ref altitude_events sampling limits apply.
  * @throw std::invalid_argument For malformed inputs or an out-of-calendar/physical-provider interval.

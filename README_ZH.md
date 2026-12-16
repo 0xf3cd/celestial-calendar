@@ -239,14 +239,15 @@ cc -std=c11 build/quickstart.c -I src/shared_lib -L build/shared_lib \
 - C++ 头文件提供日月、水星至冥王星及月交点的地心视黄道／赤道位置，以及行星照明几何、逆行标记与合朔时刻。
   水星至海王星使用 VSOP87D；`Planet::PLUTO` 使用精度较低的 Meeus 第 37 章模型，其视位置与照明几何
   JDE(TT) 域为 `[2409543.5, 2488069.5)`，居中逆行判断域为 `[2409544.0, 2488069.0)`。
-- C++ 头文件以 JDE(TT) 查询平升交点、平降交点、真升交点和真降交点的日期真黄道、日期真春分点经度；
+- C++ 头文件以 JDE(TT) 查询平升交点、平降交点、真升交点和真降交点的瞬时真黄道与真春分点（true ecliptic and equinox of date）经度；
   真交点采用 Meeus 五项修正，纬度按定义恒为零，物理距离不存在。
 - C++ `ephemeris.hpp` 提供日月、行星及月交点的统一瞬时黄经速率，单位为度/TT 日；
   在现有视位置模型上做局部解卷绕的七点中心差分。留站附近，速率的正负号可能与一天跨度的逆行标记不一致，
   见 [`planet.hpp`](src/astro/planet.hpp) 的 `is_retrograde`。
 - 日月与行星的[观测者站心坐标查询（英文指南）](docs/OBSERVER.md)，可通过 C++、C、Python 和 JavaScript 使用。
+- 日月与行星的[每日升起、上中天和落下查询（英文指南）](docs/RISE_SET.md)，可通过 C++、C、Python 和 JavaScript/TypeScript 使用。
 - [区间高度事件、上中天与观测窗口（英文指南）](docs/ALTITUDE_EVENTS.md)，可通过 C++、C、Python 和 JavaScript/TypeScript 使用；采样搜索可能漏检事件，成功返回不保证已找到全部事件。
-- 日月与行星的[视角直径查询（英文指南）](docs/APPARENT_DIAMETERS.md)，使用地心或站心距离，可通过 C++、C、Python 和 JavaScript 使用。
+- 日月与行星的[视直径查询（英文指南）](docs/APPARENT_DIAMETERS.md)，使用地心或站心距离，可通过 C++、C、Python 和 JavaScript 使用。
 - 固定时刻星盘快照：以显式 UTC/UT1 民用输入、ΔT 模型和地点/宫制，一次取得十四个天体/点的位置与速率、
   四轴和十二宫头。C++ 为 [`chart.hpp`](src/astro/chart.hpp)，C 为 [`celestial_chart_snapshot`](docs/API.md#c-chart-snapshot)，
   Python 为 [`chart_snapshot`](bindings/python/README_ZH.md#chart-snapshot-example)，
@@ -256,7 +257,7 @@ cc -std=c11 build/quickstart.c -I src/shared_lib -L build/shared_lib \
   JavaScript 提供[独立位置](bindings/javascript/README.md#independent-positions)，不提供独立宫位查询。
 - 区间黄经事件（供定黄经过宫、留站、带方向的两体黄经差）：C++ 见
   [`ephemeris_events.hpp`](src/astro/ephemeris_events.hpp) 与
-  [黄经事件指南](docs/EPHEMERIS_EVENTS.md)；同一查询在 C ABI 为
+  [黄经事件指南（英文）](docs/EPHEMERIS_EVENTS.md)；同一查询在 C ABI 为
   `celestial_longitude_events`／`celestial_longitude_stations`／`celestial_longitude_difference_events`，在 Python 为
   [`longitude_events` 等](bindings/python/README_ZH.md#interval-longitude-events)。
   JavaScript 提供 [`events` 三入口](docs/EPHEMERIS_EVENTS.md#javascript)，保留相同区间契约。

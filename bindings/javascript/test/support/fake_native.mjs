@@ -150,8 +150,8 @@ export async function testFakeNative(entryUrl) {
     const fixture = await import(pathToFileURL(entry));
     assert.deepEqual(control.calls, [], "import does not query native domains");
     for (const action of [() => fixture.riseSet.solar(null, null), () => fixture.riseSet.lunar(null, null),
-      () => fixture.riseSet.planet(null, null, null), () => fixture.observer.altitudeEvents(null, null, NaN, NaN),
-       () => fixture.observer.upperTransits(null, null, NaN, NaN), () => fixture.observer.observingWindows(null, [], NaN, NaN),
+      () => fixture.riseSet.planet(null, null, null), () => fixture.observer.altitudeEvents(null, NaN, NaN, null),
+       () => fixture.observer.upperTransits(null, NaN, NaN, null), () => fixture.observer.observingWindows([], NaN, NaN, null),
        () => fixture.position.ecliptic(null, NaN), () => fixture.position.equatorial(null, NaN),
        () => fixture.events.longitudeCrossings(null, NaN, NaN, NaN), () => fixture.events.longitudeStations(null, NaN, NaN),
        () => fixture.events.longitudeDifferences(null, null, NaN, NaN, NaN)]) {

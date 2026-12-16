@@ -103,6 +103,12 @@ export async function runDocExamples(consumer, packageName) {
   const root = await readFile(new URL("../../../../README.md", import.meta.url), "utf8");
   const count = await runPrograms(root, consumer, packageName, expectedOutput(root));
   console.log(`PASS displayed root JavaScript programs ${count}/${count} via ${packageName}`);
+  const observerGuide = await readFile(new URL("../../../../docs/OBSERVER.md", import.meta.url), "utf8");
+  const observerCount = await runPrograms(observerGuide, consumer, packageName);
+  console.log(`PASS displayed observer JavaScript programs ${observerCount}/${observerCount} via ${packageName}`);
+  const diameterGuide = await readFile(new URL("../../../../docs/APPARENT_DIAMETERS.md", import.meta.url), "utf8");
+  const diameterCount = await runPrograms(diameterGuide, consumer, packageName);
+  console.log(`PASS displayed diameter JavaScript programs ${diameterCount}/${diameterCount} via ${packageName}`);
   const altitudeGuide = await readFile(new URL("../../../../docs/ALTITUDE_EVENTS.md", import.meta.url), "utf8");
   const altitudeCount = await runPrograms(altitudeGuide, consumer, packageName);
   console.log(`PASS displayed altitude JavaScript programs ${altitudeCount}/${altitudeCount} via ${packageName}`);

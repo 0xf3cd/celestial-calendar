@@ -35,15 +35,15 @@ environment. Apart from this package, the examples use only the Python standard 
 ## Examples
 
 For interval altitude events, upper transits and intersections such as
-“Mars above 20° while the Sun is below −18°”, see [altitude events and observing windows](../../docs/ALTITUDE_EVENTS.md).
+“Mars above 20° while the Sun is below −18°”, see [altitude events and observing windows](https://github.com/0xf3cd/celestial-calendar/blob/main/docs/ALTITUDE_EVENTS.md).
 The queries take explicit JDE(TT) intervals. Sampled searches can miss events without reporting an error.
 
 For daily Sun, Moon and planet summaries, use `solar_rise_set`, `lunar_rise_set`
-and `planet_rise_set`. The [rise/set guide](../../docs/RISE_SET.md) explains their
+and `planet_rise_set`. The [rise/set guide](https://github.com/0xf3cd/celestial-calendar/blob/main/docs/RISE_SET.md) explains their
 UT1-date selection, missing events, and conversion from TT to clock times.
 
 For full scalar disk sizes in arcseconds, use `apparent_diameter` with an optional
-WGS84 observer. See [apparent diameters](../../docs/APPARENT_DIAMETERS.md) for radius
+WGS84 observer. See [apparent diameters](https://github.com/0xf3cd/celestial-calendar/blob/main/docs/APPARENT_DIAMETERS.md) for radius
 conventions, supported targets and a minimal call.
 
 ### Local sky from a WGS84 observer
@@ -94,7 +94,8 @@ different date bases and year windows; see [Lunar algorithms](#lunar-algorithms)
 ### UTC and JDE(TT) conversions
 
 `utc_to_jde()` and `jde_to_utc()` are available from 1.1.0. Before 1972 they treat UTC civil fields as UT1
-using Algo5, the fixed ΔT model; chart queries still reject pre-1972 UTC. Leap-second boundaries are not generally
+using Algo5, the fixed ΔT model; chart, civil-house, topocentric-position and apparent-diameter queries
+reject pre-1972 UTC. Leap-second boundaries are not generally
 invertible. After the leap table's last entry, these conversions retain its final TT-minus-UTC offset.
 
 ```python
@@ -181,14 +182,16 @@ for full values.
 ### Capabilities and model identities
 
 `capabilities()` describes native-owned TT target domains for POSITION, LONGITUDE_RATE, EVENTS and EQUATORIAL.
-It rejects HOUSES, CHART and DELTA_T with `ValueError`. NaN endpoints mean no declared hard bound;
+It rejects HOUSES, CHART, DELTA_T, TOPOCENTRIC, RISE_SET and APPARENT_DIAMETER with `ValueError`.
+NaN endpoints mean no declared hard bound;
 `FINITE_INPUT_EVALUATION` permits evaluation at finite epochs, which may still fail. Neither finite
 evaluation nor coordinate-validity checks establish accuracy or physical plausibility at remote epochs.
 `house_capability(delta_t_model=...)` instead returns a `CivilHouseCapability`: civil years, allowed scales,
 UTC start date, resolved Delta T key and an optional exclusive derived-TT cutoff. It does not promise
 geometric solvability. Civil-house policy is queried only through `house_capability()`, not `capabilities()`.
 `capability_text()` requires a concrete `Target` for target operations, and `subject=None` for HOUSES,
-CHART and DELTA_T descriptions. An inapplicable Target is rejected rather than ignored.
+CHART, DELTA_T, TOPOCENTRIC, RISE_SET and APPARENT_DIAMETER descriptions.
+An inapplicable Target is rejected rather than ignored.
 
 ```python
 import celestial_calendar as celestial

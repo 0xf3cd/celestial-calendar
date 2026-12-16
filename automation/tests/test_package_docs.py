@@ -11,11 +11,12 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 import yaml
 
-from automation.markdown_source import tokens
+from automation.markdown_source import links, tokens
 from toolbox import docs_links, package_docs
 
 
@@ -53,6 +54,10 @@ def test_generated_readme_is_only_context_and_literal_url_changes(name):
   assert code(actual) == code(source)
   assert "/blob/main/" not in actual and "/tree/main/" not in actual
   assert docs_links.HOSTED not in actual
+  assert all(
+    target.startswith("#") or urlsplit(target).scheme in ("http", "https", "mailto")
+    for _, target in links(tokens(actual))
+  )
 
 
 def test_literal_rewrite_preserves_markdown_layout_fragments_and_unrelated_routes():

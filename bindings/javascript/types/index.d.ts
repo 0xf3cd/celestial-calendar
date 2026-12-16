@@ -181,7 +181,7 @@ export interface EquatorialPosition {
 
 export const position: Readonly<{
   /**
-   * Owned frozen records in caller order at one JDE(TT); longitude in [0,360).
+   * Frozen copies in caller order at one JDE(TT); longitude in [0,360).
    * Each selected provider's position domain applies, without the chart's joint window.
    * These queries do not calculate houses, convert civil time or sample longitude rates.
    * @throws {TypeError} For non-array selections, non-string targets or nonnumeric times.
@@ -230,7 +230,7 @@ export interface LongitudeDifferenceEvent {
 }
 
 /**
- * Geocentric longitude searches on [startJdeTt,endJdeTt), returning owned frozen records in time order.
+ * Geocentric longitude searches on [startJdeTt,endJdeTt), returning frozen copies in time order.
  * Native target domains, span and work limits apply; valid empty results are frozen empty arrays.
  * These are distinct from observer.altitudeEvents local centre-altitude crossings and apparent-disk contacts.
  * @throws {TypeError} For non-string targets or nonnumeric arguments.
@@ -303,6 +303,7 @@ export interface ApparentDiameter {
   readonly target: PhysicalTarget;
   readonly centre: "geocentric" | "topocentric";
   readonly sourceCode: number;
+  /** 1: IAU 2015 solar nominal; 2: JPL SSD satellite mean; 3: JPL SSD planet equatorial radius. */
   readonly radiusDefinitionCode: number;
   readonly radiusKm: number;
   readonly distanceAu: number;
@@ -332,20 +333,20 @@ export interface ObserverPositionOptions {
 
 /** Centre direction in fixed IAU1980 axes; distance is observer-to-body AU. */
 export interface TopocentricPosition {
-  target: PhysicalTarget;
+  readonly target: PhysicalTarget;
   /** Resolved CELESTIAL_POSITION_SOURCE_* integer identity. */
-  sourceCode: number;
-  deltaTModel: Exclude<DeltaTModel, "default">;
-  times: ChartTimes;
+  readonly sourceCode: number;
+  readonly deltaTModel: Exclude<DeltaTModel, "default">;
+  readonly times: Readonly<ChartTimes>;
   /** Null when the equatorial projection is unresolved. */
-  rightAscensionDeg: number | null;
-  declinationDeg: number;
-  distanceAu: number;
-  altitudeDeg: number;
+  readonly rightAscensionDeg: number | null;
+  readonly declinationDeg: number;
+  readonly distanceAu: number;
+  readonly altitudeDeg: number;
   /** North-zero/east-positive; null at exact geographic poles or unresolved horizontal projection. */
-  azimuthDeg: number | null;
+  readonly azimuthDeg: number | null;
   /** Separate refraction result; null if disabled or outside the model's supported altitude. */
-  apparentAltitudeDeg: number | null;
+  readonly apparentAltitudeDeg: number | null;
 }
 
 export interface GeometricLevel {
@@ -374,9 +375,9 @@ export interface AltitudeCondition {
 export interface AltitudeConditionState {
   readonly condition: AltitudeCondition;
   readonly sourceCode: number;
-  readonly deltaTModel: "algo5";
+  readonly deltaTModel: Exclude<DeltaTModel, "default">;
   readonly geometricLevelDeg: number;
-  /** Truth immediately after replay of any event at the inclusive start. */
+  /** Truth at the inclusive start, after any crossing exactly at start. */
   readonly initiallySatisfied: boolean;
 }
 
@@ -406,19 +407,19 @@ export interface UpperTransit {
   readonly jdeTt: number;
   readonly target: PhysicalTarget;
   readonly sourceCode: number;
-  readonly deltaTModel: "algo5";
+  readonly deltaTModel: Exclude<DeltaTModel, "default">;
 }
 
-export type PolarTopology = "none" | "day" | "night";
+export type Polar = "none" | "day" | "night";
 export type PlanetTarget = Exclude<PhysicalTarget, "sun" | "moon">;
 
 /** TT instants around the UT1 date's local solar transit; rise/set can lie outside that date. */
 export interface SolarRiseSet {
   readonly target: "sun";
   readonly sourceCode: number;
-  readonly deltaTModel: "algo5";
+  readonly deltaTModel: Exclude<DeltaTModel, "default">;
   readonly nutationModel: "iau1980";
-  readonly polar: PolarTopology;
+  readonly polar: Polar;
   readonly riseJdeTt: number | null;
   readonly transitJdeTt: number;
   readonly setJdeTt: number | null;
@@ -429,9 +430,9 @@ export interface SolarRiseSet {
 export interface LunarRiseSet {
   readonly target: "moon";
   readonly sourceCode: number;
-  readonly deltaTModel: "algo5";
+  readonly deltaTModel: Exclude<DeltaTModel, "default">;
   readonly nutationModel: "iau1980";
-  readonly polar: PolarTopology;
+  readonly polar: Polar;
   readonly riseJdeTt: number | null;
   readonly transitJdeTt: number | null;
   readonly setJdeTt: number | null;
@@ -442,16 +443,16 @@ export interface LunarRiseSet {
 export interface PlanetRiseSet {
   readonly target: PlanetTarget;
   readonly sourceCode: number;
-  readonly deltaTModel: "algo5";
+  readonly deltaTModel: Exclude<DeltaTModel, "default">;
   readonly nutationModel: "iau1980";
-  readonly polar: PolarTopology;
+  readonly polar: Polar;
   readonly riseJdeTt: number | null;
   readonly transitJdeTt: number | null;
   readonly setJdeTt: number | null;
   readonly h0Deg: number;
 }
 
-/** Results are owned/frozen. Wrong argument types throw TypeError; invalid values
+/** Results are frozen copies. Wrong argument types throw TypeError; invalid values
  * throw RangeError; computation/resource failures and inconsistent native results throw CelestialError. */
 export const riseSet: Readonly<{
   /** Standard h0 is -50/60 deg; -6/-12/-18 give twilight. Takes h0Deg, not weather parameters.
@@ -478,17 +479,17 @@ export const observer: Readonly<{
    * @throws {CelestialError} For detected near contacts, failed refinement, exhausted work or malformed success.
    * No failure returns a partial result. The returned graph is frozen and owns its values.
    */
-  altitudeEvents(site: Observer, condition: AltitudeCondition, startJdeTt: number, endJdeTt: number): AltitudeEvents;
+  altitudeEvents(condition: AltitudeCondition, startJdeTt: number, endJdeTt: number, site: Observer): AltitudeEvents;
   /** Detected upper meridian passages in [start,end) JDE(TT), with altitudeEvents' sampling limits.
    * At a pole use the supplied longitude's meridian. */
-  upperTransits(site: Observer, target: PhysicalTarget, startJdeTt: number, endJdeTt: number): readonly UpperTransit[];
+  upperTransits(target: PhysicalTarget, startJdeTt: number, endJdeTt: number, site: Observer): readonly UpperTransit[];
   /**
-   * Intersect conditions and retain their states and companion events, in JDE(TT).
-   * Windows are maximal positive-duration operational spans, not strict point sets at isolated equalities.
+   * Intersect conditions and retain their states and detected crossings, in JDE(TT).
+   * Windows are maximal positive-duration intervals, not strict point sets at isolated equalities.
    * Windows are reconstructed from detected crossings; altitudeEvents' sampling limits apply.
    * An empty conjunction returns the whole interval; failure in any condition fails the whole query.
    */
-  observingWindows(site: Observer, conditions: readonly AltitudeCondition[], startJdeTt: number, endJdeTt: number): ObservingWindows;
+  observingWindows(conditions: readonly AltitudeCondition[], startJdeTt: number, endJdeTt: number, site: Observer): ObservingWindows;
 }>;
 
 /** An unavailable module, computation, resource or protocol failure; invalid native input throws RangeError.

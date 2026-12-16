@@ -120,7 +120,7 @@ def main():
       assert getattr(actual, field) == expected
       # Existing binding moment parity cap; it is not an astronomical accuracy claim.
       assert abs(getattr(raw, field) - f64(entry["fields"][field])) <= 1e-8
-    raises(FrozenInstanceError, lambda actual=actual: setattr(actual, "polar", c.PolarTopology.DAY))
+    raises(FrozenInstanceError, lambda actual=actual: setattr(actual, "polar", c.Polar.DAY))
   assert "Pluto" in c.capability_text(c.CapabilityOperation.RISE_SET)
 
   for record, _, _ in layouts:

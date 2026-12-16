@@ -214,14 +214,17 @@ def validate_release_source(root: Path, tag_name: str, commit: str, version: str
 
 
 def validate_release_document_versions(tag_name: str, documents: Iterable[Path] = RELEASE_DOCUMENTS) -> None:
-  """Require each release document's first version heading to match the tag."""
+  """Require matching version headings and no unreleased marker before a formal release."""
   expected = tag_name.removeprefix("v")
   for document in documents:
-    headings = re.findall(r"^## \[v([^]]+)\](?: - .+)?$", document.read_text(encoding="utf-8"), re.MULTILINE)
+    text = document.read_text(encoding="utf-8")
+    headings = re.findall(r"^## \[v([^]]+)\](?: - .+)?$", text, re.MULTILINE)
     if not headings:
       raise RuntimeError(f"Cannot find a version heading in {document}")
     if headings[0] != expected:
       raise RuntimeError(f"Release version mismatch in {document}: expected {expected}, found {headings[0]}")
+    if re.search(r"^\s*Unreleased\.\s*$", text, re.MULTILINE):
+      raise RuntimeError(f"Unreleased marker remains in {document}; finalize both release documents before tagging")
 
 
 def _wheel_artifact(wheel_name: str, version: str) -> str:

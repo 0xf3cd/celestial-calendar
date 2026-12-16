@@ -32,6 +32,7 @@ export function runObserverAcceptance(celestial) {
   const tolerances = [1e-10, 1e-10, 1e-14, 1e-10, 1e-10];
   for (const [target, ...expected] of references) {
     const result = celestial.observer.position(target, civil, elevated);
+    check(Object.isFrozen(result) && Object.isFrozen(result.times), "observer result and times are frozen");
     check(result.times.jdUt1 === 2461351.4999999567 && result.times.jdeTt === 2461351.500800741,
       "observer native replay times");
     for (const [index, field] of fields.entries()) {

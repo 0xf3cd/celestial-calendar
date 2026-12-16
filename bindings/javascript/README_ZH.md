@@ -53,14 +53,14 @@ npm install @0xf3cd/celestial
 接口接受显式 JDE(TT) 区间；采样搜索可能漏检事件，成功返回不保证已找到全部事件。
 用法和限制见[高度事件与观测窗口指南（英文）](../../docs/ALTITUDE_EVENTS.md)。
 
-用 `diameter.query` 查询完整球面视角直径，单位为角秒，可选传入 WGS84 观测者。
-半径约定、支持的天体和浏览器缩放示例见[视角直径指南（英文）](../../docs/APPARENT_DIAMETERS.md)。
+用 `diameter.query` 查询视直径（整圆直径，按球体计算），单位为角秒，可选传入 WGS84 观测者。
+半径约定、支持的天体和浏览器缩放示例见[视直径指南（英文）](../../docs/APPARENT_DIAMETERS.md)。
 
 ### WGS84 观测者
 
 经纬度以度为单位，经度东正西负；椭球高以米为单位。方位角以正北为零点、向东为正。
 关于角度字段的缺失情形、严格 UTC 规则和大气折射，见
-[观测者指南](../../docs/OBSERVER.md)。
+[观测者指南（英文）](../../docs/OBSERVER.md)。
 
 ```js
 import { init, observer } from "@0xf3cd/celestial";
@@ -97,7 +97,7 @@ console.log(equatorial[0].rightAscensionDeg, equatorial[0].declinationDeg);
 - 1：太阳／VSOP87D
 - 2：月球／截断 ELP2000-82B
 - 3：行星／VSOP87D
-- 4：冥王星／Pluto95
+- 4：冥王星／Meeus 第 37 章表 37.A 级数
 - 5：平均交点
 - 6：Meeus 五项真交点
 
@@ -135,7 +135,7 @@ console.log(snapshot.houses.cuspsDeg); // twelve house cusps in house order
 结果包含 `times: { jdUt1, jdeTt }`，以及固定顺序的十四个 `bodies`，其 `target` 为 `sun`、`moon`、
 `mercury`、`venus`、`mars`、`jupiter`、`saturn`、`uranus`、`neptune`、`pluto`、`meanAscending`、
 `meanDescending`、`trueAscending`、`trueDescending`。每个成员包含 `longitudeDeg`、`latitudeDeg`、
-`distanceAu` 和 `longitudeRateDegPerTtDay`。所有成员均以日期真黄道／真春分点为基准：太阳、月球与行星
+`distanceAu` 和 `longitudeRateDegPerTtDay`。所有成员均以瞬时真黄道与真春分点（true ecliptic and equinox of date）为基准：太阳、月球与行星
 提供视地心坐标；交点提供平均／真交点黄经，纬度为零、`distanceAu` 为 `null`。
 所有距离都用 AU，月球也一样；独立的 `moon.apparentGeocentricCoordinate()` 则以千米给出月地距离。
 `longitudeRateDegPerTtDay` 是瞬时黄经速率，单位为度/TT 日；负值表示该瞬间黄经在减小（逆行）。
@@ -267,13 +267,10 @@ console.log(celestial.lunar.toGregorian("algo3", result));
 根入口提供 `time`、`sun`、`moon`、`jieqi`、`lunar`、`chart`、`position`、`events`、
 `observer`、`diameter` 和 `riseSet` 命名空间，并随包提供 TypeScript 声明。
 模型和月相选项使用字符串联合类型，如 `"full"`、`"algo3"`。
-现有的 `sun`／`moon` 地心辅助查询、`observer.position()` 和 `diameter.query()` 均为公开 API。
 `position.ecliptic(targets, jdeTt)` 和 `position.equatorial(targets, jdeTt)` 提供独立地心位置，
 按所选目标顺序返回冻结记录；时间为 JDE(TT)，距离为 AU（月球也一样），交点距离为 `null`。
 空选、重复目标和任一目标超出自身模型域会失败，不套全盘联合窗口，也不计算速率。
 来源编号见[按需查询地心位置](#independent-positions)。
-冥王星位置接受 `[2409543.5, 2488069.5)` JDE(TT)。
-投影使用固定的 IAU 1980 章动和真黄赤交角。
 `events.longitudeCrossings`、`longitudeStations`、`longitudeDifferences` 搜索半开 TT 区间，
 保留原生切触／方向语义；见[黄经事件指南（英文）](../../docs/EPHEMERIS_EVENTS.md#javascript)。
 独立宫位、能力与模型文本查询仍只提供 C／Python 接口。
