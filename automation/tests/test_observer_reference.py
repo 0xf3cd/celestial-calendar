@@ -272,15 +272,11 @@ def test_calibration_replay_component_limits(monkeypatch, tmp_path, index, outsi
       replay.replay_calibration(path)
 
 
-@pytest.mark.parametrize(
-  ("index", "frozen", "difference"),
-  [(0, 359.0, 4e-13), (3, 359.0, 4e-13)],
-  ids=["ra", "azimuth"],
-)
-def test_calibration_replay_angle_limit_does_not_scale_with_component_magnitude(
-  monkeypatch, tmp_path, index, frozen, difference
-):
+@pytest.mark.parametrize("index", [0, 3], ids=["ra", "azimuth"])
+def test_calibration_replay_angle_limit_does_not_scale_with_component_magnitude(monkeypatch, tmp_path, index):
   replay = load("observer_oracle_replay")
+  frozen = 359.0
+  difference = 4e-13
   expected = [0.0] * 5
   expected[index] = frozen
   actual = list(expected)

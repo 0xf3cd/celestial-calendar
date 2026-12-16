@@ -251,8 +251,9 @@ failures have `recorded=false`; native-reported failures have `recorded=true`. E
 remains authoritative even if no message could be allocated.
 If several aspects of a query are invalid or fail numerically, the first detected failure
 determines the kind. The apparent-level range, refraction model and weather are checked before
-the search. If checking whether a level is attainable requires evaluating the refraction formula,
-the query can exhaust its work allowance before discovering that input error.
+the search. When deciding whether an apparent level can be reached requires evaluating the
+refraction formula, the query can exhaust its work allowance first and report a computation
+error instead of invalid input.
 
 ## C count/fill stream
 

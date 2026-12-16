@@ -59,6 +59,12 @@ def reduce(geo, site, gast):
   )
 
 
+def allowance(index: int, value: float, expected: float) -> float:
+  if index == CALIBRATION_REPLAY_DISTANCE_COMPONENT:
+    return CALIBRATION_REPLAY_DISTANCE_ULPS * max(math.ulp(value), math.ulp(expected))
+  return CALIBRATION_REPLAY_ANGLE_DEGREES
+
+
 def replay_calibration(path: Path) -> list[dict]:
   """Recompute both frozen reductions from their original geocentric and GAST inputs.
 
@@ -73,18 +79,11 @@ def replay_calibration(path: Path) -> list[dict]:
     replayed = dict(row)
     for key, source in (("horizons_reduced", "horizons_geocentric"), ("native_reduced", "library_geocentric")):
       actual = list(reduce(row[source], row["site"], row["gast_deg"]))
-      within_rounding = all(
-        math.isfinite(value)
-        and math.isfinite(expected)
-        and abs(value - expected)
-        <= (
-          CALIBRATION_REPLAY_DISTANCE_ULPS * max(math.ulp(value), math.ulp(expected))
-          if index == CALIBRATION_REPLAY_DISTANCE_COMPONENT
-          else CALIBRATION_REPLAY_ANGLE_DEGREES
-        )
+      within_allowance = all(
+        math.isfinite(value) and math.isfinite(expected) and abs(value - expected) <= allowance(index, value, expected)
         for index, (value, expected) in enumerate(zip(actual, row[key], strict=True))
       )
-      assert within_rounding, f"independent calibration {key}: target {row['target_code']} TT {row['jde_tt']}"
+      assert within_allowance, f"independent calibration {key}: target {row['target_code']} TT {row['jde_tt']}"
       replayed[key] = actual
     result.append(replayed)
   return result
